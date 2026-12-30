@@ -1812,11 +1812,31 @@ export function buildWorld() {
     if (py > 1.2 && py < 22) pine(px, pz, py - 0.35);
   }
 
+  const mapPins = [
+    { x: 80, z: 0, icon: 'skate', label: 'Skate Park', color: '#f28c38' },
+    { x: -345, z: -80, icon: 'rocket', label: 'Space Center', color: '#3b82f6' },
+    { x: -45, z: 336, icon: 'plane', label: 'Airport', color: '#2563eb' },
+    { x: 74, z: 322, icon: 'heli', label: 'Helipad', color: '#eab308' },
+    { x: 20, z: 20, icon: 'church', label: 'St. Claire Church', color: '#7c5cbf' },
+    { x: -60, z: -60, icon: 'civic', label: 'City Hall', color: '#d97706' },
+    { x: -140, z: 20, icon: 'hospital', label: 'Hospital', color: '#ef4444' },
+    { x: -20, z: -100, icon: 'police', label: 'Police HQ', color: '#1d4ed8' },
+    { x: 20, z: 60, icon: 'museum', label: 'Museum', color: '#9a6b3f' },
+    { x: -100, z: 60, icon: 'book', label: 'Library', color: '#2f855a' },
+    { x: 120, z: -268, icon: 'lighthouse', label: 'Lighthouse', color: '#e8505f' },
+    { x: 174, z: 100, icon: 'anchor', label: 'Boardwalk Pier', color: '#0284c7' },
+  ];
+  const mapZones = [
+    { x: -185, z: -10, label: 'DOWNTOWN' },
+    { x: -40, z: 110, label: 'MIDTOWN' },
+    { x: 145, z: -60, label: 'COASTAL BEACH' },
+    { x: -240, z: 190, label: 'WEST HILLS' },
+  ];
   const meshes = [...terrainGroundMeshes, ...smoothRoadMeshes, ...sidewalkMeshes, ...[...chunks.values()].map((c) => ({ geo: toGeometry(c), mat: c.mat })), ...coastalMountainMeshes];
   return {
     id: 'city',
     bounds: { minX: -415, maxX: 235, minZ: -310, maxZ: 405 },
     mapBounds: { ox: 430, oz: 320, w: 700, d: 760 },
-    meshes, colliders, rails, map, signs, billboards, wheels, paths, vehicles, traffic: vehicles, lines, lamps, props, planes, rockets, terrainY,
+    meshes, colliders, rails, map, mapPins, mapZones, signs, billboards, wheels, paths, vehicles, traffic: vehicles, lines, lamps, props, planes, rockets, terrainY,
   };
 }

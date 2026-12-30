@@ -2372,10 +2372,25 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
     const g = c.getContext('2d'); g.scale(2, 2); g.translate(mb.ox, mb.oz);
     for (const r of [...world.map].sort((a, b) => !!a.top - !!b.top)) {
       g.globalAlpha = r.top ? 0.8 : 1; g.fillStyle = r.c; g.fillRect(r.x, r.z, r.w, r.d); }
+    g.globalAlpha = 1;
+    // Crisp district watermark labels baked onto the map
+    if (world.mapZones?.length) {
+      g.save();
+      g.font = "900 18px 'Lilita One', 'Nunito', sans-serif";
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (const z of world.mapZones) {
+        g.lineWidth = 4.5; g.strokeStyle = 'rgba(255,246,234,0.82)';
+        g.strokeText(z.label, z.x, z.z);
+        g.fillStyle = 'rgba(45,42,58,0.58)';
+        g.fillText(z.label, z.x, z.z);
+      }
+      g.restore();
+    }
     return c;
   }, [world, mb]);
   hud.current.mapImage = mapImage;
   hud.current.mapBounds = mb;
+  hud.current.mapPins = world.mapPins || [];
   hud.current.player = p;
   hud.current.cars = world.vehicles;
   hud.current.villagers = world.villagers || [];
@@ -4191,6 +4206,104 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
   );
 });
 
+// ---------- 3D Clay Map Pin & Label Renderer (for both Minimap & FullMap!) ----------
+function drawMapPin(g, x, y, pin, scale = 1, showLabel = true) {
+  g.save();
+  g.translate(x, y);
+  const r = 13 * scale;
+  // Soft 3D ground shadow
+  g.fillStyle = 'rgba(25,22,36,0.34)';
+  g.beginPath(); g.ellipse(0, r * 0.92, r * 0.85, r * 0.38, 0, 0, Math.PI * 2); g.fill();
+  // 3D extruded clay rim (bottom thickness)
+  g.fillStyle = '#2d2a3a';
+  g.beginPath(); g.arc(0, r * 0.16, r + 2.2 * scale, 0, Math.PI * 2); g.fill();
+  // Glossy radial-shaded 3D clay disc
+  const grad = g.createRadialGradient(-r * 0.32, -r * 0.35, r * 0.12, 0, 0, r);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.28, pin.color || '#e8505f');
+  grad.addColorStop(1, '#231f2e');
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+  // Inner crisp color core so icon pops cleanly
+  g.fillStyle = pin.color || '#e8505f';
+  g.beginPath(); g.arc(0, 0, r * 0.84, 0, Math.PI * 2); g.fill();
+  // Top-left clay specular highlight
+  g.fillStyle = 'rgba(255,255,255,0.42)';
+  g.beginPath(); g.ellipse(-r * 0.3, -r * 0.38, r * 0.34, r * 0.18, -0.5, 0, Math.PI * 2); g.fill();
+
+  // Crisp white vector glyph inside each 3D pin
+  g.fillStyle = '#fffaf2';
+  g.strokeStyle = '#fffaf2';
+  g.lineWidth = 2.1 * scale;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const u = r * 0.52;
+  const k = pin.icon;
+  if (k === 'hospital') {
+    g.fillRect(-u * 0.3, -u * 0.9, u * 0.6, u * 1.8);
+    g.fillRect(-u * 0.9, -u * 0.3, u * 1.8, u * 0.6);
+  } else if (k === 'church') {
+    g.fillRect(-u * 0.24, -u * 0.95, u * 0.48, u * 1.9);
+    g.fillRect(-u * 0.72, -u * 0.45, u * 1.44, u * 0.42);
+  } else if (k === 'police') {
+    g.beginPath();
+    g.moveTo(0, -u); g.lineTo(u * 0.85, -u * 0.5); g.lineTo(u * 0.65, u * 0.55); g.lineTo(0, u); g.lineTo(-u * 0.65, u * 0.55); g.lineTo(-u * 0.85, -u * 0.5);
+    g.closePath(); g.fill();
+  } else if (k === 'plane') {
+    g.beginPath();
+    g.moveTo(0, -u); g.lineTo(u * 0.25, -u * 0.2); g.lineTo(u * 0.95, u * 0.15); g.lineTo(u * 0.95, u * 0.42);
+    g.lineTo(u * 0.22, u * 0.25); g.lineTo(u * 0.22, u * 0.75); g.lineTo(u * 0.52, u * 0.95); g.lineTo(-u * 0.52, u * 0.95);
+    g.lineTo(-u * 0.22, u * 0.75); g.lineTo(-u * 0.22, u * 0.25); g.lineTo(-u * 0.95, u * 0.42); g.lineTo(-u * 0.95, u * 0.15);
+    g.lineTo(-u * 0.25, -u * 0.2); g.closePath(); g.fill();
+  } else if (k === 'rocket') {
+    g.beginPath();
+    g.moveTo(0, -u * 1.05); g.quadraticCurveTo(u * 0.6, -u * 0.2, u * 0.42, u * 0.65);
+    g.lineTo(u * 0.82, u * 0.95); g.lineTo(0, u * 0.62); g.lineTo(-u * 0.82, u * 0.95);
+    g.lineTo(-u * 0.42, u * 0.65); g.quadraticCurveTo(-u * 0.6, -u * 0.2, 0, -u * 1.05);
+    g.fill();
+  } else if (k === 'heli') {
+    g.font = `900 ${Math.round(r * 1.15)}px 'Lilita One', sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('H', 0, scale * 1);
+  } else if (k === 'skate') {
+    g.beginPath(); g.moveTo(-u * 0.9, u * 0.25); g.lineTo(u * 0.9, -u * 0.35); g.stroke();
+    g.beginPath(); g.arc(-u * 0.45, u * 0.55, u * 0.24, 0, Math.PI * 2); g.arc(u * 0.48, u * 0.22, u * 0.24, 0, Math.PI * 2); g.fill();
+  } else if (k === 'lighthouse') {
+    g.beginPath(); g.moveTo(-u * 0.45, u * 0.9); g.lineTo(-u * 0.22, -u * 0.65); g.lineTo(u * 0.22, -u * 0.65); g.lineTo(u * 0.45, u * 0.9); g.closePath(); g.fill();
+    g.beginPath(); g.arc(0, -u * 0.85, u * 0.28, 0, Math.PI * 2); g.fill();
+  } else if (k === 'civic' || k === 'museum') {
+    g.beginPath(); g.moveTo(-u * 0.95, -u * 0.2); g.lineTo(0, -u * 0.95); g.lineTo(u * 0.95, -u * 0.2); g.closePath(); g.fill();
+    g.fillRect(-u * 0.72, -u * 0.1, u * 0.26, u * 0.85);
+    g.fillRect(-u * 0.13, -u * 0.1, u * 0.26, u * 0.85);
+    g.fillRect(u * 0.46, -u * 0.1, u * 0.26, u * 0.85);
+    g.fillRect(-u * 0.9, u * 0.72, u * 1.8, u * 0.24);
+  } else if (k === 'book') {
+    g.beginPath();
+    g.moveTo(-u * 0.85, -u * 0.6); g.lineTo(0, -u * 0.35); g.lineTo(u * 0.85, -u * 0.6);
+    g.lineTo(u * 0.85, u * 0.65); g.lineTo(0, u * 0.88); g.lineTo(-u * 0.85, u * 0.65); g.closePath(); g.fill();
+  } else if (k === 'anchor') {
+    g.beginPath(); g.moveTo(0, -u * 0.8); g.lineTo(0, u * 0.8); g.moveTo(-u * 0.55, -u * 0.35); g.lineTo(u * 0.55, -u * 0.35); g.stroke();
+    g.beginPath(); g.arc(0, u * 0.15, u * 0.68, 0.25, Math.PI - 0.25); g.stroke();
+  }
+
+  // Crisp clay pill label underneath the 3D icon
+  if (showLabel && pin.label) {
+    const fs = Math.round(13 * scale);
+    g.font = `800 ${fs}px 'Nunito', sans-serif`;
+    const tw = g.measureText(pin.label).width;
+    const pw = tw + 12 * scale, ph = fs + 7 * scale;
+    const py = r + 5 * scale;
+    g.fillStyle = '#2d2a3a';
+    g.beginPath(); g.roundRect(-pw / 2, py + 1.5 * scale, pw, ph, ph / 2); g.fill();
+    g.fillStyle = '#fff6ea';
+    g.strokeStyle = '#2d2a3a'; g.lineWidth = 2 * scale;
+    g.beginPath(); g.roundRect(-pw / 2, py, pw, ph, ph / 2); g.fill(); g.stroke();
+    g.fillStyle = '#2d2a3a';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(pin.label, 0, py + ph / 2 + 0.5 * scale);
+  }
+  g.restore();
+}
+
 // ---------- HUD ----------
 function Minimap({ hud }) {
   const ref = useRef();
@@ -4202,7 +4315,7 @@ function Minimap({ hud }) {
       const mb = mapBounds || { ox: 250, oz: 310 };
       const g = c.getContext('2d');
       g.fillStyle = game.exploreMode ? '#5c8c54' : '#62b6e0'; g.fillRect(0, 0, 240, 240);
-      const z = game.exploreMode ? 1.35 : 1.1;
+      const z = game.exploreMode ? 1.35 : 0.95;
       g.save(); g.translate(120, 120); g.scale(z, z);
       g.drawImage(mapImage, -(p.pos.x + mb.ox) * 2, -(p.pos.z + mb.oz) * 2);
       for (const car of hud.current.cars || []) {
@@ -4214,6 +4327,11 @@ function Minimap({ hud }) {
           g.fillStyle = '#4d5270';
           g.fillRect((car.x - p.pos.x) * 2 - 3, (car.z - p.pos.z) * 2 - 3, 6, 6);
         }
+      }
+      // 3D landmark pins & crisp labels on the Minimap!
+      for (const pin of hud.current.mapPins || []) {
+        const px = (pin.x - p.pos.x) * 2, py = (pin.z - p.pos.z) * 2;
+        if (Math.abs(px) < 200 && Math.abs(py) < 200) drawMapPin(g, px, py, pin, 0.92, true);
       }
       for (const vil of hud.current.villagers || []) {
         const met = save.metVillagers.includes(vil.id);
@@ -4244,6 +4362,10 @@ function FullMap({ hud }) {
     if (!ref.current || !p || !mapImage) return;
     const g = ref.current.getContext('2d');
     g.drawImage(mapImage, 0, 0);
+    // Crisp 3D clay landmark pins & pill labels across the Full Map!
+    for (const pin of hud.current.mapPins || []) {
+      drawMapPin(g, (pin.x + mb.ox) * 2, (pin.z + mb.oz) * 2, pin, 1.55, true);
+    }
     for (const vil of hud.current.villagers || []) {
       const met = save.metVillagers.includes(vil.id);
       g.fillStyle = met ? '#69d58a' : '#ffe066';
@@ -4251,7 +4373,7 @@ function FullMap({ hud }) {
       g.beginPath(); g.arc((vil.x + mb.ox) * 2, (vil.z + mb.oz) * 2, 9, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     g.fillStyle = '#1e9bff'; g.strokeStyle = '#fff'; g.lineWidth = 5;
-    g.beginPath(); g.arc((p.pos.x + mb.ox) * 2, (p.pos.z + mb.oz) * 2, 12, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.arc((p.pos.x + mb.ox) * 2, (p.pos.z + mb.oz) * 2, 14, 0, 7); g.fill(); g.stroke();
   }, [hud, mb]);
   return <canvas ref={ref} width={mb.w * 2} height={mb.d * 2} className="fullmap" />;
 }
