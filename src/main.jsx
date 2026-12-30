@@ -234,7 +234,7 @@ const game = {
   jetpack: false, altitude: 0,
   nearVillager: null, activeDialog: null, villagerCount: 0,
   nearProp: null, heldProp: null, aimLocked: '', nearLaunch: null,
-  weapon: 0,
+  weapon: 0, wepBarT: 0, wepOpen: false,
 };
 let version = 0;
 const subs = new Set();
@@ -323,11 +323,11 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') press.car = true;
   if (e.code === 'KeyH') press.horn = true;
   if (e.code === 'KeyG') press.jetpack = true;
-  if (e.code === 'Digit1') { game.weapon = 0; toast('Fists'); emit(); }
-  if (e.code === 'Digit2') { game.weapon = 1; toast('Pistol'); emit(); }
-  if (e.code === 'Digit3') { game.weapon = 2; toast('SMG (Hold Click/Q)'); emit(); }
-  if (e.code === 'Digit4') { game.weapon = 3; toast('RPG Rocket Launcher'); emit(); }
-  if (e.code === 'Tab') { e.preventDefault(); game.weapon = (game.weapon + 1) % WEAPONS.length; toast(WEAPONS[game.weapon].name); emit(); }
+  if (e.code === 'Digit1') { game.weapon = 0; game.wepBarT = 2.8; game.wepOpen = false; emit(); }
+  if (e.code === 'Digit2') { game.weapon = 1; game.wepBarT = 2.8; game.wepOpen = false; emit(); }
+  if (e.code === 'Digit3') { game.weapon = 2; game.wepBarT = 2.8; game.wepOpen = false; emit(); }
+  if (e.code === 'Digit4') { game.weapon = 3; game.wepBarT = 2.8; game.wepOpen = false; emit(); }
+  if (e.code === 'Tab') { e.preventDefault(); game.weapon = (game.weapon + 1) % WEAPONS.length; game.wepBarT = 2.8; game.wepOpen = false; emit(); }
 });
 const mouseCam = { dragging: false, down: false, id: null, btn: 0, lx: 0, ly: 0, dist: 0, yawDelta: 0, pitch: 0, zoom: 1, holdT: 0 };
 addEventListener('contextmenu', (e) => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
@@ -2643,6 +2643,7 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
       }
       if (game.comboT > 0 && p.grounded && !p.rail && !(p.car && p.car.drifting)) { game.comboT -= dt; if (game.comboT <= 0) bank(); }
       if (game.toastT > 0) game.toastT -= dt;
+      if (game.wepBarT > 0) game.wepBarT = Math.max(0, game.wepBarT - dt);
       if (game.carNameT > 0) game.carNameT -= dt;
       game.speedKmh = p.car ? Math.round(Math.abs(p.car.speed) * 3.6) : (p.jetpack ? Math.round(Math.hypot(p.vel.x, p.vel.z) * 3.6) : 0);
       game.altitude = Math.max(0, Math.round(p.pos.y));
@@ -4513,13 +4514,20 @@ function Hud({ hud }) {
                 <div className="crosshair" />
               )}
               {!inCar && !game.jetpack && (
-                <div className="wbar" role="toolbar" aria-label="Weapons">
-                  {WEAPONS.map((w, idx) => (
-                    <button key={w.id} className={'wbtn' + (game.weapon === idx ? ' on' : '')} onClick={() => { game.weapon = idx; toast(w.name); emit(); }}>
-                      <b>{idx + 1}</b>{w.name}
-                    </button>
-                  ))}
-                </div>
+                <>
+                  <button className={'wpill' + (game.weapon > 0 ? ' armed' : '')} title="Switch weapon (1-4 or Tab)" onClick={() => { game.wepOpen = !game.wepOpen; game.wepBarT = 0; emit(); }}>
+                    <b>{game.weapon + 1}</b>{WEAPONS[game.weapon].name}
+                  </button>
+                  {(game.wepOpen || game.wepBarT > 0) && (
+                    <div className="wbar" role="toolbar" aria-label="Weapons">
+                      {WEAPONS.map((w, idx) => (
+                        <button key={w.id} className={'wbtn' + (game.weapon === idx ? ' on' : '')} onClick={() => { game.weapon = idx; game.wepOpen = false; game.wepBarT = 1.4; emit(); }}>
+                          <b>{idx + 1}</b>{w.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
               {game.carNameT > 0 && <div className="carbadge">{game.carName}</div>}
             </>
