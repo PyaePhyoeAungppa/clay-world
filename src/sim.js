@@ -444,6 +444,80 @@ export function stepCar(c, input, dt, phys, ev, coastX = null) {
 
 // Smooth 3D arcade helicopter flight physics!
 // input: { x: yaw/bank -1..1, y: forward/back -1..1, flyUp: bool, flyDown: bool, boost: bool }
+export function waveY(x, z, t) {
+  return (
+    Math.sin(x * 0.065 + t * 1.65) * 0.28 +
+    Math.cos(z * 0.055 - t * 1.25) * 0.22 +
+    Math.sin((x - z) * 0.095 + t * 2.15) * 0.14
+  );
+}
+
+export function stepJetski(c, input, dt, time, coastX = null) {
+  const throt = input.y || 0;
+  const steer = input.x || 0;
+  const boost = input.boost ? 1.32 : 1;
+  const shoreX = coastX ? coastX(c.z) : 162;
+  const onIsland = Math.hypot(c.x - 275, c.z + 15) < 23 || Math.hypot(c.x - 255, c.z + 155) < 19;
+  const inWater = c.x > shoreX - 2 && !onIsland;
+
+  // Responsive watercraft steering + forward thrust
+  const spdMag = Math.hypot(c.vx, c.vz);
+  const fwdX = Math.sin(c.ry), fwdZ = Math.cos(c.ry);
+  const fwdSpd = c.vx * fwdX + c.vz * fwdZ;
+  if (Math.abs(steer) > 0.04) {
+    const turnRate = c.turn * (inWater ? 1.0 : 0.45) * (0.45 + Math.min(0.65, spdMag / 14));
+    c.ry -= steer * turnRate * dt * (fwdSpd >= -0.5 ? 1 : -1);
+  }
+  const nfx = Math.sin(c.ry), nfz = Math.cos(c.ry);
+  const maxS = c.maxSpeed * boost * (inWater ? 1.0 : 0.38);
+  const acc = c.accel * boost * (inWater ? 1.0 : 0.5);
+  if (throt > 0.05) {
+    c.vx += nfx * acc * throt * dt;
+    c.vz += nfz * acc * throt * dt;
+  } else if (throt < -0.05) {
+    c.vx += nfx * acc * 0.55 * throt * dt;
+    c.vz += nfz * acc * 0.55 * throt * dt;
+  }
+  // Water drag & lateral carving grip
+  const latX = Math.cos(c.ry), latZ = -Math.sin(c.ry);
+  const latSpd = c.vx * latX + c.vz * latZ;
+  const latDamp = Math.exp(-(inWater ? 3.8 : 7.5) * dt);
+  const fwdDamp = Math.exp(-(throt === 0 ? (inWater ? 1.35 : 4.0) : (inWater ? 0.55 : 2.2)) * dt);
+  const newFwd = THREE.MathUtils.clamp((c.vx * nfx + c.vz * nfz) * fwdDamp, -maxS * 0.4, maxS);
+  const newLat = latSpd * latDamp;
+  c.vx = nfx * newFwd + latX * newLat;
+  c.vz = nfz * newFwd + latZ * newLat;
+  c.speed = newFwd;
+
+  // Wave jump when pressing Space on water!
+  const surfY = inWater ? waveY(c.x, c.z, time) : (onIsland ? 0.85 : 0.04);
+  if (input.jump && c.grounded && inWater && Math.abs(c.speed) > 4) {
+    c.vy = 8.2;
+    c.grounded = false;
+  }
+  c.vy -= 18 * dt;
+  c.x = THREE.MathUtils.clamp(c.x + c.vx * dt, 118, 520);
+  c.z = THREE.MathUtils.clamp(c.z + c.vz * dt, -330, 420);
+  c.y += c.vy * dt;
+
+  const targetY = inWater ? waveY(c.x, c.z, time) : (onIsland ? 0.85 : 0.04);
+  if (c.y <= targetY + 0.04) {
+    c.y = THREE.MathUtils.lerp(c.y, targetY, Math.min(1, dt * 18));
+    c.vy = 0;
+    c.grounded = true;
+  } else {
+    c.grounded = false;
+  }
+
+  // Dynamic wave pitch & sporty leaning roll into turns!
+  const wSlope = inWater ? (waveY(c.x + nfx * 1.4, c.z + nfz * 1.4, time) - waveY(c.x - nfx * 1.4, c.z - nfz * 1.4, time)) / 2.8 : 0;
+  const wantPitch = c.grounded ? THREE.MathUtils.clamp(-Math.atan(wSlope) - Math.max(0, c.speed) * 0.008, -0.35, 0.35) : THREE.MathUtils.clamp(-c.vy * 0.04, -0.4, 0.4);
+  const wantRoll = THREE.MathUtils.clamp(-steer * Math.min(1, spdMag / 14) * 0.42, -0.48, 0.48);
+  c.pitch = THREE.MathUtils.lerp(c.pitch, wantPitch, Math.min(1, dt * 10));
+  c.roll = THREE.MathUtils.lerp(c.roll, wantRoll, Math.min(1, dt * 10));
+  c.drifting = inWater && Math.abs(steer) > 0.35 && spdMag > 10;
+}
+
 export function stepHelicopter(c, input, dt, phys) {
   const boost = !!input.boost;
   // Yaw left/right smoothly

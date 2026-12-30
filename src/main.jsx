@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { buildWorld } from './world.js';
 import { buildMountainWorld } from './mountainWorld.js';
-import { createPhysics, createPlayer, step, stepCar, stepHelicopter } from './sim.js';
+import { createPhysics, createPlayer, step, stepCar, stepHelicopter, stepJetski, waveY } from './sim.js';
 
 // ---------- GLB asset loader (swap any .glb in ./assets/ and reload!) ----------
 const ASSET_PATHS = {
@@ -19,6 +19,7 @@ const ASSET_PATHS = {
   icecream: 'assets/vehicles/ice_cream_car.glb',
   helicopter: 'assets/vehicles/helicopter.glb',
   challenger: 'assets/vehicles/dodge_challenger.glb',
+  jetski: 'assets/vehicles/jetski.glb',
   train_car: 'assets/vehicles/train_car.glb',
   player: 'assets/characters/player.glb',
   pedestrian: 'assets/characters/pedestrian.glb',
@@ -47,7 +48,7 @@ function normalizeCharacter(scene, targetHeight = 1.82) {
   }
 }
 
-const VEHICLE_LEN = { sedan: 4.0, taxi: 4.0, van: 4.4, bus: 8.0, fueltruck: 9.2, police: 4.8, icecream: 4.8, helicopter: 8.8, challenger: 4.9, train_car: 11.0 };
+const VEHICLE_LEN = { sedan: 4.0, taxi: 4.0, van: 4.4, bus: 8.0, fueltruck: 9.2, police: 4.8, icecream: 4.8, helicopter: 8.8, challenger: 4.9, jetski: 3.1, train_car: 11.0 };
 
 function normalizeVehicle(scene, targetLength = 4.4) {
   const wrap = new THREE.Group();
@@ -472,7 +473,7 @@ function updateLoops(car, throttle, sirenVol, jetThrust = 0, skateSpd = 0, grind
     sfx.engGain.gain.setTargetAtTime(0, now, 0.06);
     sfx.driftGain.gain.setTargetAtTime(0, now, 0.05);
   } else {
-    const baseHz = car.type === 'fueltruck' ? 32 : car.type === 'bus' ? 36 : car.type === 'challenger' ? 40 : car.type === 'van' ? 44 : car.type === 'police' ? 58 : 50;
+    const baseHz = car.type === 'fueltruck' ? 32 : car.type === 'bus' ? 36 : car.type === 'challenger' ? 40 : car.type === 'van' ? 44 : car.type === 'jetski' ? 84 : car.type === 'police' ? 58 : 50;
     const spdRatio = Math.min(1.4, Math.abs(car.speed) / Math.max(12, car.maxSpeed));
     const rpm = baseHz + spdRatio * baseHz * 2.1 + Math.abs(throttle) * 14;
     sfx.engOsc1.frequency.setTargetAtTime(rpm, now, 0.05);
@@ -2319,6 +2320,88 @@ function PickableProp({ pr, refFn, assets }) {
   );
 }
 
+// Live Animated 3D Ocean Waves with rolling swells, shallow-to-deep color gradient & foamy crests!
+function OceanWaves({ coastX, tex }) {
+  const NX = 52, NZ = 68;
+  const X0 = 132, X1 = 580, Z0 = -345, Z1 = 455;
+  const { geo, shore } = useMemo(() => {
+    const count = (NX + 1) * (NZ + 1);
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const uv = new Float32Array(count * 2);
+    const sh = new Float32Array(count);
+    const idx = [];
+    for (let iz = 0; iz <= NZ; iz++) {
+      const z = Z0 + ((Z1 - Z0) * iz) / NZ;
+      const sx = coastX ? coastX(z) : 162;
+      for (let ix = 0; ix <= NX; ix++) {
+        const x = X0 + ((X1 - X0) * ix) / NX;
+        const id = iz * (NX + 1) + ix;
+        pos[id * 3] = x; pos[id * 3 + 1] = -0.05; pos[id * 3 + 2] = z;
+        uv[id * 2] = x * 0.045; uv[id * 2 + 1] = z * 0.045;
+        sh[id] = x - sx;
+      }
+    }
+    for (let iz = 0; iz < NZ; iz++) {
+      for (let ix = 0; ix < NX; ix++) {
+        const a = iz * (NX + 1) + ix, b = a + 1, c = a + NX + 1, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return { geo: g, shore: sh };
+  }, [coastX]);
+
+  const accRef = useRef(0);
+  useFrame((state, delta) => {
+    accRef.current += delta;
+    if (accRef.current < 0.032) return;
+    accRef.current = 0;
+    const t = state.clock.elapsedTime;
+    const pos = geo.attributes.position.array;
+    const col = geo.attributes.color.array;
+    const count = shore.length;
+    for (let i = 0; i < count; i++) {
+      const dShore = shore[i];
+      const x = pos[i * 3], z = pos[i * 3 + 2];
+      const damp = THREE.MathUtils.clamp((dShore + 2) / 14, 0, 1);
+      const wy = waveY(x, z, t) * damp;
+      pos[i * 3 + 1] = dShore < -3 ? -0.42 : (wy - 0.06);
+      const depthT = THREE.MathUtils.clamp(dShore / 95, 0, 1);
+      const surf = dShore > -2 && dShore < 7 ? (1 - Math.abs(dShore - 2.2) / 4.8) * (0.65 + 0.35 * Math.sin(z * 0.14 + t * 2.4)) : 0;
+      const crest = THREE.MathUtils.clamp((wy - 0.28) * 2.6, 0, 0.72);
+      const foam = Math.min(1, Math.max(surf, crest));
+      const r = THREE.MathUtils.lerp(0.24, 0.07, depthT);
+      const g = THREE.MathUtils.lerp(0.76, 0.38, depthT);
+      const b = THREE.MathUtils.lerp(0.84, 0.62, depthT);
+      col[i * 3] = r + (0.94 - r) * foam;
+      col[i * 3 + 1] = g + (0.98 - g) * foam;
+      col[i * 3 + 2] = b + (1.0 - b) * foam;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.color.needsUpdate = true;
+    geo.computeVertexNormals();
+  });
+
+  return (
+    <mesh geometry={geo} receiveShadow>
+      <meshStandardMaterial
+        vertexColors
+        bumpMap={tex.waterBump}
+        bumpScale={0.08}
+        roughness={0.14}
+        metalness={0.28}
+        envMapIntensity={1.6}
+      />
+    </mesh>
+  );
+}
+
 const Game = React.memo(function Game({ world, phys, assets, hud }) {
   const isExplore = world.mode === 'explore';
   const p = useMemo(() => createPlayer(world.spawn, !isExplore), [world, isExplore]);
@@ -2622,6 +2705,9 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
             const flyUp = !!(keys.Space || press.jump);
             const flyDown = !!(keys.KeyC || keys.ControlLeft || keys.ControlRight);
             stepHelicopter(p.car, { x: ix, y: iy, flyUp, flyDown, boost: run }, 1 / 90, phys);
+          } else if (p.car.isWater) {
+            stepJetski(p.car, { x: ix, y: iy, jump: press.jump, boost: run }, 1 / 90, time, world.coastX);
+            press.jump = false;
           } else {
             const drift = !!(keys.Space || press.jump);
             stepCar(p.car, { x: ix, y: iy, drift, boost: run }, 1 / 90, phys, events, world.coastX);
@@ -3426,7 +3512,7 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
     if (A.blink > 0) A.blink = Math.max(0, A.blink - dt);
 
     if (R.root) {
-      const openCar = false;
+      const openCar = !!(p.car && p.car.isWater);
       R.root.visible = !p.car || openCar;
       const pushingBoard = p.board && p.grounded && !p.rail && (keys.KeyW || keys.ArrowUp || pad.y > 0.2) && p.bail <= 0 && (Math.abs(p.s) < 12.5 || Math.sin(time * 2.1) > 0.35);
       const brakingBoard = p.board && p.grounded && !p.rail && (keys.KeyS || keys.ArrowDown || pad.y < -0.2) && p.s > 1.2 && p.bail <= 0;
@@ -3684,10 +3770,11 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
     world.vehicles.forEach((c, i) => {
       const o = carRefs.current[i];
       if (o) {
-        const vis = c === p.car || c.isHeli || (Math.abs(c.x - p.pos.x) < 130 && Math.abs(c.z - p.pos.z) < 130);
+        const vis = c === p.car || c.isHeli || c.isWater || (Math.abs(c.x - p.pos.x) < 130 && Math.abs(c.z - p.pos.z) < 130);
         o.visible = vis;
         if (vis) {
-          o.position.set(c.x, c.y, c.z);
+          const bobY = (c.isWater && c !== p.car) ? waveY(c.x, c.z, time) : c.y;
+          o.position.set(c.x, bobY, c.z);
           o.rotation.order = 'YXZ';
           o.rotation.set(c.pitch, c.ry, c.roll);
         }
@@ -4089,6 +4176,7 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
         const mat = tex.threeMats[item.mat] || tex.threeMats.default;
         return <mesh key={i} geometry={geo} material={mat} castShadow={!item.noCast} receiveShadow />;
       })}
+      {!isExplore && world.coastX && <OceanWaves coastX={world.coastX} tex={tex} />}
       {world.vehicles.map((c, i) => (
         <group key={'car' + i} ref={(o) => (carRefs.current[i] = o)} position={[c.x, c.y, c.z]} rotation={[0, c.ry, 0]}>
           {c.isHeli && assets?.helicopter ? (
@@ -4716,6 +4804,11 @@ function Hud({ hud }) {
                     <>
                       <b>{game.speedKmh}</b>KM/H · <b>{game.altitude}m</b> ALT
                       <small>Space: Climb · C: Descend · Shift: Turbo · F: Exit</small>
+                    </>
+                  ) : hud.current.player?.car?.isWater ? (
+                    <>
+                      <b>{game.speedKmh}</b>KM/H
+                      <small>Space: Wave Jump · Shift: Turbo · F: Exit</small>
                     </>
                   ) : (
                     <>

@@ -214,17 +214,18 @@ export function buildWorld() {
 
   // ---------- vehicles (+z is forward) ----------
   const PAINT = ['#e8505f', '#f5b72c', '#4f9fd6', '#f4efe6', '#69b58a', '#9a7bc4', '#e8804a', '#4d5270', '#ee8fb0'];
-  const SIZE = { sedan: [1.8, 4], taxi: [1.8, 4], van: [1.9, 4.4], bus: [2.3, 8], fueltruck: [2.4, 9.2], police: [1.85, 4.2], icecream: [2.1, 4.8], helicopter: [3.4, 8.6], challenger: [2.0, 4.9] };
+  const SIZE = { sedan: [1.8, 4], taxi: [1.8, 4], van: [1.9, 4.4], bus: [2.3, 8], fueltruck: [2.4, 9.2], police: [1.85, 4.2], icecream: [2.1, 4.8], helicopter: [3.4, 8.6], challenger: [2.0, 4.9], jetski: [1.3, 3.1] };
   const SPEC = {
-    sedan:      { name: 'Sedan',              maxSpeed: 28, accel: 17, turn: 2.7, drift: 0.78 },
-    taxi:       { name: 'City Taxi',          maxSpeed: 27, accel: 16, turn: 2.7, drift: 0.78 },
-    van:        { name: 'Delivery Van',       maxSpeed: 23, accel: 13, turn: 2.3, drift: 0.72 },
-    bus:        { name: 'Metro Bus',          maxSpeed: 20, accel: 9.5, turn: 1.7, drift: 0.65 },
-    fueltruck:  { name: 'Fuel Tanker Truck',  maxSpeed: 22, accel: 11, turn: 1.8, drift: 0.65 },
-    police:     { name: 'Police Cruiser',     maxSpeed: 33, accel: 21, turn: 2.9, drift: 0.82 },
-    icecream:   { name: 'Ice Cream Truck',    maxSpeed: 24, accel: 14, turn: 2.3, drift: 0.72 },
-    helicopter: { name: 'Coastal Helicopter', maxSpeed: 36, accel: 22, turn: 2.2, drift: 0.9 },
-    challenger: { name: 'Dodge Challenger',   maxSpeed: 42, accel: 27, turn: 3.1, drift: 0.88 },
+    sedan:      { name: 'Sedan',               maxSpeed: 28, accel: 17, turn: 2.7, drift: 0.78 },
+    taxi:       { name: 'City Taxi',           maxSpeed: 27, accel: 16, turn: 2.7, drift: 0.78 },
+    van:        { name: 'Delivery Van',        maxSpeed: 23, accel: 13, turn: 2.3, drift: 0.72 },
+    bus:        { name: 'Metro Bus',           maxSpeed: 20, accel: 9.5, turn: 1.7, drift: 0.65 },
+    fueltruck:  { name: 'Fuel Tanker Truck',   maxSpeed: 22, accel: 11, turn: 1.8, drift: 0.65 },
+    police:     { name: 'Police Cruiser',      maxSpeed: 33, accel: 21, turn: 2.9, drift: 0.82 },
+    icecream:   { name: 'Ice Cream Truck',     maxSpeed: 24, accel: 14, turn: 2.3, drift: 0.72 },
+    helicopter: { name: 'Coastal Helicopter',  maxSpeed: 36, accel: 22, turn: 2.2, drift: 0.9 },
+    challenger: { name: 'Dodge Challenger',    maxSpeed: 42, accel: 27, turn: 3.1, drift: 0.88 },
+    jetski:     { name: 'Wave Runner Jet Ski', maxSpeed: 34, accel: 24, turn: 3.1, drift: 0.9 },
   };
   function vehicleParts(type, paint) {
     const [w, l] = SIZE[type], P = []; // x, base y, z, width, height, length, colour
@@ -285,7 +286,7 @@ export function buildWorld() {
     return {
       id: vehicles.length, type, name: spec.name, paint, w, l,
       maxSpeed: spec.maxSpeed, accel: spec.accel, turn: spec.turn, drift: spec.drift,
-      isPolice: type === 'police', isHeli: type === 'helicopter', rotorSpeed: 0, sirenOn: false,
+      isPolice: type === 'police', isHeli: type === 'helicopter', isWater: type === 'jetski', rotorSpeed: 0, sirenOn: false,
       hp: (type === 'police' || type === 'bus' || type === 'fueltruck') ? 140 : 100,
       maxHp: (type === 'police' || type === 'bus' || type === 'fueltruck') ? 140 : 100,
       wrecked: false, fireT: 0,
@@ -802,17 +803,13 @@ export function buildWorld() {
   for (let z = -340; z < 450; z += 10) {
     const z1 = z + 10;
     const cx0 = coastX(z), cx1 = coastX(z1);
-    // Curved golden sandy beach & peninsula shoreline
-    pushCoastQuad(csBuckets.sand, 125.5, z, cx0, z, 125.5, z1, cx1, z1, -0.01, -0.02, '#f3d7a2');
-    // Curved white ocean surf / foam ribbon hugging the bay
-    pushCoastQuad(csBuckets.water, cx0, z, cx0 + 5.5, z, cx1, z1, cx1 + 5.5, z1, -0.028, -0.035, '#e4f2ee');
-    // Deep turquoise bay & open sea extending out to x = 580
-    pushCoastQuad(csBuckets.water, cx0 + 5.5, z, 580, z, cx1 + 5.5, z1, 580, z1, -0.045, -0.055, '#3fa9cf');
+    // Curved golden sandy beach gently sloping into the animated 3D ocean waves
+    pushCoastQuad(csBuckets.sand, 125.5, z, cx0 + 6, z, 125.5, z1, cx1 + 6, z1, -0.01, -0.45, '#f3d7a2');
     // Organic curved coastline silhouette on the Minimap & Full Map!
     const cm = (cx0 + cx1) * 0.5;
     map.push({ x: 126, z, w: Math.max(4, cm - 126), d: 11, c: '#f1d79f' });
   }
-  const coastMeshes = Object.values(csBuckets).map((bk) => {
+  const coastMeshes = Object.values(csBuckets).filter((bk) => bk.p.length > 0).map((bk) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(bk.p, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(bk.c, 3));
@@ -879,6 +876,10 @@ export function buildWorld() {
     map.push({ x: dx - 2, z: 153, w: 4, d: 26, c: '#c98652' });
   }
   parkedCar(220, 198, Math.PI / 2, 'challenger', '#c82030');
+  // Wave Runner Jet Skis ready at Boardwalk Pier, Crescent Beach & Harbor Marina!
+  parkedCar(164, 92, Math.PI / 2, 'jetski', '#e8505f');
+  parkedCar(162, 24, Math.PI / 2, 'jetski', '#2fb3b0');
+  parkedCar(234, 158, 0, 'jetski', '#f5b72c');
 
   // ---------- Two Offshore Tropical Bay Islands (fly over with Jetpack or Helicopter!) ----------
   for (const [ix, iz, rad] of [[275, -15, 24], [255, -155, 20]]) {
