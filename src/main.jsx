@@ -234,7 +234,7 @@ const game = {
   jetpack: false, altitude: 0,
   nearVillager: null, activeDialog: null, villagerCount: 0,
   nearProp: null, heldProp: null, aimLocked: '', nearLaunch: null,
-  weapon: 0, wepBarT: 0, wepOpen: false,
+  weapon: 0, wepBarT: 0, wepOpen: false, onBoard: true,
 };
 let version = 0;
 const subs = new Set();
@@ -2648,6 +2648,7 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
       game.speedKmh = p.car ? Math.round(Math.abs(p.car.speed) * 3.6) : (p.jetpack ? Math.round(Math.hypot(p.vel.x, p.vel.z) * 3.6) : 0);
       game.altitude = Math.max(0, Math.round(p.pos.y));
       game.jetpack = p.jetpack;
+      game.onBoard = p.board;
 
       const q = p.pos;
       if (!isExplore) {
@@ -4513,15 +4514,23 @@ function Hud({ hud }) {
               {!inCar && !game.jetpack && !game.heldProp && game.weapon > 0 && (
                 <div className="crosshair" />
               )}
-              {!inCar && !game.jetpack && (
+              {!inCar && (
                 <>
-                  <button className={'wpill' + (game.weapon > 0 ? ' armed' : '')} title="Switch weapon (1-4 or Tab)" onClick={() => { game.wepOpen = !game.wepOpen; game.wepBarT = 0; emit(); }}>
-                    <b>{game.weapon + 1}</b>{WEAPONS[game.weapon].name}
+                  <button className={'wpill' + (game.weapon > 0 || game.jetpack ? ' armed' : '')} title="Inventory: Gear & Weapons (1-4, E, G)" onClick={() => { game.wepOpen = !game.wepOpen; game.wepBarT = 0; emit(); }}>
+                    <b>🎒</b>{game.jetpack ? 'Jetpack' : game.weapon > 0 ? WEAPONS[game.weapon].name : (game.onBoard ? 'Skate' : 'Inventory')}
                   </button>
                   {(game.wepOpen || game.wepBarT > 0) && (
-                    <div className="wbar" role="toolbar" aria-label="Weapons">
+                    <div className="wbar" role="toolbar" aria-label="Inventory">
+                      <div className="wsec">GEAR</div>
+                      <button className={'wbtn' + (game.onBoard && !game.jetpack ? ' on' : '')} onClick={() => { if (game.jetpack) press.jetpack = true; press.board = true; game.wepOpen = false; emit(); }}>
+                        <b>E</b>🛹 Skateboard
+                      </button>
+                      <button className={'wbtn' + (game.jetpack ? ' on' : '')} onClick={() => { press.jetpack = true; game.wepOpen = false; emit(); }}>
+                        <b>G</b>🚀 Jetpack
+                      </button>
+                      <div className="wsec">WEAPONS</div>
                       {WEAPONS.map((w, idx) => (
-                        <button key={w.id} className={'wbtn' + (game.weapon === idx ? ' on' : '')} onClick={() => { game.weapon = idx; game.wepOpen = false; game.wepBarT = 1.4; emit(); }}>
+                        <button key={w.id} className={'wbtn' + (!game.jetpack && game.weapon === idx ? ' on' : '')} onClick={() => { if (game.jetpack) press.jetpack = true; game.weapon = idx; game.wepOpen = false; game.wepBarT = 1.4; emit(); }}>
                           <b>{idx + 1}</b>{w.name}
                         </button>
                       ))}
