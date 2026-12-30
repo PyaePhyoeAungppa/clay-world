@@ -418,9 +418,19 @@ export function buildWorld() {
 
   // ---------- rolling city ground + exact Rapier trimesh collider ----------
   const flat = (x0, x1, z0, z1, color, y, mat = 'default') => box((x0 + x1) / 2, y - 0.1, (z0 + z1) / 2, x1 - x0, 0.1, z1 - z0, color, false, 0, mat);
-  // Flat coastal/ocean safety floor collider for beach, ocean & pier (x >= 120)
-  colliders.push({ t: 'box', x: 250, y: -1, z: 55, hx: 140, hy: 1, hz: 410, ry: 0 });
-  map.push({ x: -430, z: -310, w: 556, d: 735, c: '#e9e3d8' }, { x: -430, z: -310, w: 556, d: 104, c: '#a9cf7a' });
+  // Flat coastal/ocean safety floor collider for beach, peninsula, ocean & pier (x >= 120)
+  colliders.push({ t: 'box', x: 310, y: -1, z: 55, hx: 220, hy: 1, hz: 450, ry: 0 });
+  map.push({ x: -460, z: -340, w: 860, d: 840, c: '#62b6e0' }); // ocean backdrop
+  map.push({ x: -440, z: -320, w: 570, d: 745, c: '#e9e3d8' }, { x: -440, z: -320, w: 570, d: 114, c: '#a9cf7a' });
+
+  // Natural S-curve coastal bay: North Lighthouse Cape -> Crescent Beach Bay -> South Harbor Peninsula!
+  function coastX(z) {
+    const nc = (z + 255) / 85, sp = (z - 220) / 82;
+    const northCape = 36 * Math.exp(-nc * nc);
+    const southPeninsula = 114 * Math.exp(-sp * sp);
+    const bayWave = Math.sin(z * 0.017 + 0.4) * 14 + Math.cos(z * 0.031 - 0.8) * 6;
+    return 158 + bayWave + northCape + southPeninsula;
+  }
 
   // ---------- Bento Box real-life city layout (varied 40x40, 80x40 & 40x80 blocks, 100% orthogonal, zero 45° roads!) ----------
   const RX = [-320, -280, -240, -200, -160, -120, -80, -40, 0, 40, 80, 120];
@@ -775,30 +785,116 @@ export function buildWorld() {
     return { geo: g, mat: bk.mat, noCast: true };
   });
 
-  // beach, sea, pier (flat at y = 0!)
-  for (let z = -320; z < 440; z += 40) {
-    flat(126, 164, z, z + 40, '#f3d7a2', -0.01, 'sand');
-    flat(164, 168, z, z + 40, '#e4f2ee', -0.03, 'water');
-    flat(168, 420, z, z + 40, '#3fa9cf', -0.05, 'water');
+  // ---------- Natural Curved Coastline, Crescent Beach, South Harbor Peninsula & Offshore Bay Islands! ----------
+  const csBuckets = {
+    sand:  { p: [], c: [], uv: [], mat: 'sand' },
+    water: { p: [], c: [], uv: [], mat: 'water' },
+  };
+  const pushCoastQuad = (bk, x0, z0, x1, z1, x2, z2, x3, z3, y0, y1, hex) => {
+    cT.set(hex);
+    const pts = [[x0, y0, z0], [x2, y0, z2], [x1, y1, z1], [x1, y1, z1], [x2, y0, z2], [x3, y1, z3]];
+    for (const p of pts) {
+      bk.p.push(p[0], p[1], p[2]);
+      bk.c.push(cT.r, cT.g, cT.b);
+      bk.uv.push(p[0] * 0.08, p[2] * 0.08);
+    }
+  };
+  for (let z = -340; z < 450; z += 10) {
+    const z1 = z + 10;
+    const cx0 = coastX(z), cx1 = coastX(z1);
+    // Curved golden sandy beach & peninsula shoreline
+    pushCoastQuad(csBuckets.sand, 125.5, z, cx0, z, 125.5, z1, cx1, z1, -0.01, -0.02, '#f3d7a2');
+    // Curved white ocean surf / foam ribbon hugging the bay
+    pushCoastQuad(csBuckets.water, cx0, z, cx0 + 5.5, z, cx1, z1, cx1 + 5.5, z1, -0.028, -0.035, '#e4f2ee');
+    // Deep turquoise bay & open sea extending out to x = 580
+    pushCoastQuad(csBuckets.water, cx0 + 5.5, z, 580, z, cx1 + 5.5, z1, 580, z1, -0.045, -0.055, '#3fa9cf');
+    // Organic curved coastline silhouette on the Minimap & Full Map!
+    const cm = (cx0 + cx1) * 0.5;
+    map.push({ x: 126, z, w: Math.max(4, cm - 126), d: 11, c: '#f1d79f' });
   }
-  map.push({ x: 126, z: -310, w: 40, d: 740, c: '#f1d79f' }, { x: 166, z: -310, w: 90, d: 740, c: '#62b6e0' });
-  box(188, 0, 100, 48, 0.12, 6, '#c98652', false, 0, 'wood');
-  map.push({ x: 164, z: 97, w: 48, d: 6, c: '#c98652' });
-  for (let x = 170; x < 212; x += 6) { box(x, 0, 97.2, 0.3, 1, 0.3, '#8a5a32', true); box(x, 0, 102.8, 0.3, 1, 0.3, '#8a5a32', true); }
-  rail([168, 0.8, 100], [208, 0.8, 100]);
-  for (let z = -180; z < 270; z += 17) if (Math.abs(z - 100) > 8) {
-    if (rnd() < 0.55) umbrella(134 + rnd() * 24, z);
-    if (rnd() < 0.5) palm(128.5 + rnd() * 3, z + 6);
+  const coastMeshes = Object.values(csBuckets).map((bk) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(bk.p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(bk.c, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(bk.uv, 2));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return { geo: g, mat: bk.mat, noCast: true };
+  });
+
+  // Boardwalk Pier jutting out into Crescent Bay at z = 100
+  const pierStart = Math.round(coastX(100)) - 2;
+  box(pierStart + 24, 0, 100, 52, 0.14, 6, '#c98652', false, 0, 'wood');
+  map.push({ x: pierStart - 2, z: 97, w: 52, d: 6, c: '#c98652' });
+  for (let x = pierStart + 4; x < pierStart + 48; x += 6) {
+    box(x, 0, 97.2, 0.3, 1, 0.3, '#8a5a32', true);
+    box(x, 0, 102.8, 0.3, 1, 0.3, '#8a5a32', true);
   }
-  // boardwalk fence, with gaps
-  for (let z = -196; z < 280; z += 4) if (((z + 196) / 4) % 7 < 4 && Math.abs(z - 100) > 8) {
+  rail([pierStart + 2, 0.8, 100], [pierStart + 44, 0.8, 100]);
+
+  // Beach umbrellas & coastal palms following the organic bay curve!
+  for (let z = -190; z < 280; z += 17) if (Math.abs(z - 100) > 8 && !(z > 168 && z < 268)) {
+    const sx = coastX(z);
+    if (rnd() < 0.58) umbrella(132 + rnd() * Math.max(12, sx - 138), z);
+    if (rnd() < 0.52) palm(128.5 + rnd() * 3, z + 6);
+  }
+  // Boardwalk fence (with open access into South Harbor Peninsula!)
+  for (let z = -196; z < 176; z += 4) if (((z + 196) / 4) % 7 < 4 && Math.abs(z - 100) > 8) {
     box(126, 0, z, 0.3, 1, 0.3, '#8d7468', true);
     box(126, 0.75, z + 2, 0.16, 0.16, 4, '#8d7468', true);
   }
-  // lifeguard tower and sailboat
-  for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) box(152 + a, 0, 20 + b, 0.25, 3.4, 0.25, '#8a5a32', true);
-  box(152, 3, 20, 3, 0.25, 3, '#c98652'); box(152, 3.25, 20, 2.2, 1.4, 2.2, '#e0a06a'); add(CONE, 152, 5.3, 20, '#6fa5a0', 0, Math.PI / 4, 0, 3.8, 1.2, 3.8);
-  for (const [bx, bz] of [[215, -40], [260, 140], [230, 240]]) {
+  // Lifeguard tower on Crescent Beach
+  for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) box(150 + a, 0, 20 + b, 0.25, 3.4, 0.25, '#8a5a32', true);
+  box(150, 3, 20, 3, 0.25, 3, '#c98652'); box(150, 3.25, 20, 2.2, 1.4, 2.2, '#e0a06a'); add(CONE, 150, 5.3, 20, '#6fa5a0', 0, Math.PI / 4, 0, 3.8, 1.2, 3.8);
+
+  // ---------- Expanded South Harbor Peninsula & Yacht Marina (x: 126..268, z: 170..270) ----------
+  // Paved scenic peninsula loop connecting from x=120 out to Sunset Cape (x=242)!
+  flat(126, 242, 195, 205, '#1d1f26', 0.04, 'asphalt');
+  flat(126, 242, 235, 245, '#1d1f26', 0.04, 'asphalt');
+  flat(195, 205, 195, 245, '#1d1f26', 0.04, 'asphalt');
+  flat(235, 245, 195, 245, '#1d1f26', 0.04, 'asphalt');
+  map.push(
+    { x: 126, z: 195, w: 116, d: 10, c: '#fffdf8' },
+    { x: 126, z: 235, w: 116, d: 10, c: '#fffdf8' },
+    { x: 195, z: 195, w: 10, d: 50, c: '#fffdf8' },
+    { x: 235, z: 195, w: 10, d: 50, c: '#fffdf8' },
+  );
+  // Waterfront Villas, Seaside Cafes & Palm Promenade on the Peninsula!
+  for (const vx of [150, 174, 218]) {
+    building(vx, 184, 13, 10, 7 + Math.floor(rnd() * 2) * 3, [0, 1]);
+    building(vx, 220, 14, 11, 7 + Math.floor(rnd() * 2) * 3, [0, -1]);
+    building(vx, 256, 13, 10, 7 + Math.floor(rnd() * 2) * 3, [0, -1]);
+    map.push({ x: vx - 6.5, z: 179, w: 13, d: 10, c: '#cdb9ad' }, { x: vx - 7, z: 214.5, w: 14, d: 11, c: '#cdb9ad' }, { x: vx - 6.5, z: 251, w: 13, d: 10, c: '#cdb9ad' });
+    palm(vx - 8, 193); palm(vx + 8, 247);
+  }
+  // Sunset Cape Overlook Deck & Stunt Ramp at the eastern peninsula tip (x=256, z=220)
+  box(254, 0, 220, 14, 0.35, 22, '#c98652', true, 0, 'wood');
+  bench(258, 214, -Math.PI / 2); bench(258, 226, -Math.PI / 2);
+  palm(252, 208); palm(252, 232);
+  ramp(242, 220, 1, 0, 7.5, 4.5, 2.2, '#f5b72c', 0.04);
+  signs.push({ text: 'HARBOR MARINA', x: 247, y: 3.4, z: 193, ry: 0, w: 9, h: 1.6, bg: '#1e4d7a', fg: '#fff8ec', both: true });
+  // Yacht Marina wooden docks jutting north into the sheltered cove (x=220..255, z=155..178)
+  for (const dx of [224, 244]) {
+    box(dx, 0, 166, 4.2, 0.16, 26, '#c98652', true, 0, 'wood');
+    map.push({ x: dx - 2, z: 153, w: 4, d: 26, c: '#c98652' });
+  }
+  parkedCar(220, 198, Math.PI / 2, 'challenger', '#c82030');
+
+  // ---------- Two Offshore Tropical Bay Islands (fly over with Jetpack or Helicopter!) ----------
+  for (const [ix, iz, rad] of [[275, -15, 24], [255, -155, 20]]) {
+    add(CYL, ix, 0.15, iz, '#f1d79f', 0, 0, 0, rad * 2, 0.5, rad * 2, 'sand');
+    add(CYL, ix, 0.65, iz, '#7fb85c', 0, 0, 0, rad * 1.45, 0.8, rad * 1.45, 'grass');
+    colliders.push({ t: 'box', x: ix, y: 0.4, z: iz, hx: rad * 0.85, hy: 0.5, hz: rad * 0.85, ry: 0 });
+    map.push({ x: ix - rad, z: iz - rad, w: rad * 2, d: rad * 2, c: '#f1d79f' }, { x: ix - rad * 0.7, z: iz - rad * 0.7, w: rad * 1.4, d: rad * 1.4, c: '#96c278' });
+    for (let a = 0; a < 5; a++) {
+      const ang = a * 1.25;
+      palm(ix + Math.cos(ang) * rad * 0.45, iz + Math.sin(ang) * rad * 0.45, 1.0);
+    }
+    add(ROCK, ix + rad * 0.35, 1.4, iz - rad * 0.2, '#8c838a', 0.2, 0.8, 0.1, 4.5, 3.2, 4.2, 'stone');
+  }
+
+  // Sailboats cruising in the natural bay & marina cove
+  for (const [bx, bz] of [[218, -45], [234, 152], [295, 120], [310, 230], [230, -110]]) {
     add(BALL, bx, 0.4, bz, '#c95f6e', 0, 0, 0, 3, 1.6, 9);
     box(bx, 0.5, bz, 0.25, 9, 0.25, '#8a5a32');
     add(CONE, bx, 5.6, bz + 1.8, '#fbf7ef', 0, 0, 0, 0.3, 7.5, 3.4);
@@ -1824,19 +1920,23 @@ export function buildWorld() {
     { x: 20, z: 60, icon: 'museum', label: 'Museum', color: '#9a6b3f' },
     { x: -100, z: 60, icon: 'book', label: 'Library', color: '#2f855a' },
     { x: 120, z: -268, icon: 'lighthouse', label: 'Lighthouse', color: '#e8505f' },
-    { x: 174, z: 100, icon: 'anchor', label: 'Boardwalk Pier', color: '#0284c7' },
+    { x: 184, z: 100, icon: 'anchor', label: 'Boardwalk Pier', color: '#0284c7' },
+    { x: 234, z: 170, icon: 'anchor', label: 'Harbor Marina', color: '#0369a1' },
+    { x: 254, z: 222, icon: 'lighthouse', label: 'Sunset Cape', color: '#ea580c' },
+    { x: 275, z: -15, icon: 'anchor', label: 'Palm Island', color: '#16a34a' },
   ];
   const mapZones = [
     { x: -185, z: -10, label: 'DOWNTOWN' },
     { x: -40, z: 110, label: 'MIDTOWN' },
-    { x: 145, z: -60, label: 'COASTAL BEACH' },
+    { x: 152, z: -60, label: 'CRESCENT BAY' },
+    { x: 196, z: 220, label: 'HARBOR PENINSULA' },
     { x: -240, z: 190, label: 'WEST HILLS' },
   ];
-  const meshes = [...terrainGroundMeshes, ...smoothRoadMeshes, ...sidewalkMeshes, ...[...chunks.values()].map((c) => ({ geo: toGeometry(c), mat: c.mat })), ...coastalMountainMeshes];
+  const meshes = [...terrainGroundMeshes, ...smoothRoadMeshes, ...sidewalkMeshes, ...coastMeshes, ...[...chunks.values()].map((c) => ({ geo: toGeometry(c), mat: c.mat })), ...coastalMountainMeshes];
   return {
     id: 'city',
-    bounds: { minX: -415, maxX: 235, minZ: -310, maxZ: 405 },
-    mapBounds: { ox: 430, oz: 320, w: 700, d: 760 },
-    meshes, colliders, rails, map, mapPins, mapZones, signs, billboards, wheels, paths, vehicles, traffic: vehicles, lines, lamps, props, planes, rockets, terrainY,
+    bounds: { minX: -440, maxX: 325, minZ: -325, maxZ: 415 },
+    mapBounds: { ox: 450, oz: 335, w: 820, d: 810 },
+    meshes, colliders, rails, map, mapPins, mapZones, signs, billboards, wheels, paths, vehicles, traffic: vehicles, lines, lamps, props, planes, rockets, terrainY, coastX,
   };
 }

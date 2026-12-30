@@ -2609,7 +2609,7 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
       }
 
       acc.current = Math.min(acc.current + dt, 4 / 90);
-      const stepOpts = world.bounds ? { bounds: world.bounds, waterCheck: world.waterCheck } : null;
+      const stepOpts = world.bounds ? { bounds: world.bounds, waterCheck: world.waterCheck, coastX: world.coastX } : null;
       while (acc.current >= 1 / 90) {
         const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
         const ky = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
@@ -2624,7 +2624,7 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
             stepHelicopter(p.car, { x: ix, y: iy, flyUp, flyDown, boost: run }, 1 / 90, phys);
           } else {
             const drift = !!(keys.Space || press.jump);
-            stepCar(p.car, { x: ix, y: iy, drift, boost: run }, 1 / 90, phys, events);
+            stepCar(p.car, { x: ix, y: iy, drift, boost: run }, 1 / 90, phys, events, world.coastX);
           }
           p.pos.set(p.car.x, p.car.y, p.car.z);
           p.yaw = p.car.ry;
@@ -2789,7 +2789,7 @@ const Game = React.memo(function Game({ world, phys, assets, hud }) {
             steer = (wallHit.n.x * Math.cos(c.ry) - wallHit.n.z * Math.sin(c.ry)) >= 0 ? -1 : 1;
             if (wallHit.dist < 2.6) throt = -0.8;
           }
-          stepCar(c, { x: steer, y: throt, drift: Math.abs(diff) > 1.1, boost: game.wanted >= 3 }, dt, phys, null);
+          stepCar(c, { x: steer, y: throt, drift: Math.abs(diff) > 1.1, boost: game.wanted >= 3 }, dt, phys, null, world.coastX);
         } else if (c.mode === 'parked') {
           // Unified Rapier gravity, ground/rooftop landing & wall collision for parked cars & helicopter!
           const hs = Math.hypot(c.vx, c.vz);

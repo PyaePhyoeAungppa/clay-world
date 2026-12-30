@@ -220,8 +220,13 @@ export function step(p, input, dt, phys, rails, ev, opts = null) {
       p.pos.x = prevX; p.pos.z = prevZ; p.s = 0; p.vel.x = 0; p.vel.z = 0;
       ev.push({ type: 'chilly' });
     }
-  } else if (p.pos.x > 165 && !(p.pos.z > 97 && p.pos.z < 103) && p.pos.y < 0.3) { // splash
-    p.pos.x = 162; bail(p, ev); p.yaw = -Math.PI / 2;
+  } else {
+    const shoreX = opts?.coastX ? opts.coastX(p.pos.z) + 2 : 165;
+    const onPier = p.pos.z > 97 && p.pos.z < 103 && p.pos.x < shoreX + 55;
+    const onIsland = Math.hypot(p.pos.x - 275, p.pos.z + 15) < 26 || Math.hypot(p.pos.x - 255, p.pos.z + 155) < 22;
+    if (p.pos.x > shoreX && !onPier && !onIsland && p.pos.y < 0.35) { // splash
+      p.pos.x = shoreX - 4; bail(p, ev); p.yaw = -Math.PI / 2;
+    }
   }
 
   tmp2.set(p.pos.x, Math.max(p.pos.y, prevY) + 0.6, p.pos.z);
@@ -289,7 +294,7 @@ export function step(p, input, dt, phys, rails, ev, opts = null) {
 
 // Arcade GTA-style driving physics with handbrake drifting and ramp jumps.
 // input: { x: steer -1..1, y: throttle/brake -1..1, drift: bool, boost: bool }
-export function stepCar(c, input, dt, phys, ev) {
+export function stepCar(c, input, dt, phys, ev, coastX = null) {
   const sin = Math.sin(c.ry), cos = Math.cos(c.ry);
   // decompose horizontal velocity into forward (+z local) and right (+x local)
   let vf = c.vx * sin + c.vz * cos;
@@ -377,12 +382,13 @@ export function stepCar(c, input, dt, phys, ev) {
   c.x += c.vx * dt;
   c.y += c.vy * dt;
   c.z += c.vz * dt;
-  c.x = THREE.MathUtils.clamp(c.x, -412, 220);
-  c.z = THREE.MathUtils.clamp(c.z, -305, 398);
+  c.x = THREE.MathUtils.clamp(c.x, -445, 320);
+  c.z = THREE.MathUtils.clamp(c.z, -320, 415);
 
-  // ocean splash recovery
-  if (c.x > 165 && !(c.z > 97 && c.z < 103) && c.y < 0.35) {
-    c.x = 158; c.y = 0.2; c.vx *= -0.25; c.vz *= 0.25; c.vy = 0;
+  // ocean splash recovery following natural curved coastline
+  const carShoreX = coastX ? coastX(c.z) + 2 : 165;
+  if (c.x > carShoreX && !(c.z > 97 && c.z < 103) && c.y < 0.35) {
+    c.x = carShoreX - 6; c.y = 0.2; c.vx *= -0.25; c.vz *= 0.25; c.vy = 0;
     if (ev) ev.push({ type: 'splash' });
   }
 
