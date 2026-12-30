@@ -1563,29 +1563,114 @@ export function buildWorld() {
     }
   }
 
-  // 4 Skytrain stations around the ring (North, East, South, West)
+  // 4 Realistic Modern Elevated Skytrain Stations (arched glass canopy, concourse, stairs, screen doors, benches & clocks!)
   const loopStations = [
-    { x: -80, z: -180, ry: Math.PI / 2 },
-    { x: 100, z: 100, ry: 0 },
-    { x: -80, z: 220, ry: Math.PI / 2 },
-    { x: -260, z: 20, ry: 0 },
+    { x: -80,  z: -180, ry: Math.PI / 2, name: 'NORTHGATE STN' },
+    { x: 100,  z: 100,  ry: 0,           name: 'BOARDWALK STN' },
+    { x: -80,  z: 220,  ry: Math.PI / 2, name: 'HARBORVIEW STN' },
+    { x: -260, z: 20,   ry: 0,           name: 'WESTSIDE STN' },
   ];
   for (const st of loopStations) {
     const c = Math.cos(st.ry), s = Math.sin(st.ry);
     const toW = (lx, lz) => [st.x + lx * c + lz * s, st.z - lx * s + lz * c];
-    for (const side of [-1, 1]) {
-      const [px, pz] = toW(side * 4.2, 0);
-      box(px, loopY, pz, 2.8, 0.7, 30, '#e8e2e0', true, st.ry, 'stone');
-      const [gx, gz] = toW(side * 5.5, 0);
-      box(gx, loopY + 0.7, gz, 0.15, 1.0, 30, '#7fb0cc', false, st.ry);
-      const [rx, rz] = toW(side * 4.0, 0);
-      box(rx, loopY + 3.9, rz, 3.4, 0.3, 31, loopColor, false, st.ry);
-      for (let k = -13; k <= 13; k += 6.5) {
-        const [kx, kz] = toW(side * 5.2, k);
-        box(kx, loopY + 0.7, kz, 0.2, 3.2, 0.2, '#8d8790', false, st.ry);
+    const stGy = terrainY(st.x, st.z);
+
+    // 1. Heavy concrete twin piers & suspended glass Ticket Concourse mezzanine (loopY - 5.2m)
+    const concY = loopY - 5.2;
+    box(st.x, concY, st.z, 11.4, 0.7, 22, '#d5d0d4', true, st.ry, 'stone');
+    box(st.x, concY + 0.7, st.z, 11.2, 3.6, 20.5, '#689cc2', false, st.ry); // glazed concourse walls
+    box(st.x, concY + 4.3, st.z, 11.8, 0.65, 22.4, '#c7c1c8', true, st.ry, 'stone');
+    for (const kz of [-10, 0, 10]) {
+      for (const side of [-1, 1]) {
+        const [px, pz] = toW(side * 4.4, kz);
+        const pgy = terrainY(px, pz) - 2;
+        box(px, pgy, pz, 1.3, loopY - pgy, 1.3, '#b8b2b8', true, st.ry, 'stone');
       }
-      const [sx, sz] = toW(side * 5.65, 0);
-      signs.push({ text: 'SKYTRAIN', x: sx, y: loopY + 2.9, z: sz, ry: st.ry + (side > 0 ? Math.PI / 2 : -Math.PI / 2), w: 7, h: 1.2, bg: loopColor, fg: '#fff8ec' });
+    }
+    // Concourse ticket vending machines & fare turnstile gates
+    for (const kz of [-3.5, 0, 3.5]) {
+      const [tx, tz] = toW(-4.6, kz);
+      box(tx, concY + 0.7, tz, 0.75, 1.85, 1.1, '#2c425e', false, st.ry, 'metal');
+      const [sx2, sz2] = toW(-4.2, kz);
+      box(sx2, concY + 1.5, sz2, 0.12, 0.7, 0.8, '#4de8ff', false, st.ry);
+    }
+
+    // 2. Street-level Glass Elevator Shaft & Covered Escalator/Stair Tower connecting street to concourse!
+    const [elX, elZ] = toW(7.6, -5.5);
+    const elGy = terrainY(elX, elZ);
+    box(elX, elGy - 1, elZ, 3.6, loopY + 2.2 - (elGy - 1), 3.6, '#7cb2d6', true, st.ry);
+    for (const [ox, oz] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]]) {
+      const [fx, fz] = toW(7.6 + ox, -5.5 + oz);
+      box(fx, elGy - 1, fz, 0.28, loopY + 2.5 - (elGy - 1), 0.28, '#3b4252', false, st.ry, 'metal');
+    }
+    box(elX, loopY + 2.2, elZ, 4.0, 0.5, 4.0, loopColor, false, st.ry, 'metal');
+    // Street-level entrance canopy & skytrain pylon sign
+    const [entX, entZ] = toW(8.2, 5.5);
+    const entGy = terrainY(entX, entZ);
+    box(entX, entGy + 3.2, entZ, 4.8, 0.35, 8.2, loopColor, false, st.ry, 'metal');
+    for (const kz of [2.2, 8.8]) {
+      const [px, pz] = toW(9.8, kz);
+      box(px, entGy, pz, 0.35, 3.3, 0.35, '#3b4252', true, st.ry, 'metal');
+    }
+    // Enclosed escalator/stair bridge rising from street entrance up to concourse
+    const stepsN = 5;
+    for (let i = 0; i < stepsN; i++) {
+      const t = (i + 0.5) / stepsN;
+      const [bx, bz] = toW(7.4, 7.5 - t * 10);
+      const by = entGy + t * (concY - entGy);
+      box(bx, by, bz, 2.8, 2.6, 2.8, '#cfd6e0', false, st.ry, 'stone');
+      box(bx, by + 1.1, bz, 3.0, 1.2, 2.6, '#7cb2d6', false, st.ry);
+    }
+
+    // 3. Detailed Boarding Platforms (safety-yellow tactile strips, glass screen doors, benches, clocks & LED boards!)
+    for (const side of [-1, 1]) {
+      const [px, pz] = toW(side * 4.5, 0);
+      box(px, loopY, pz, 3.6, 0.72, 36, '#e6e1de', true, st.ry, 'stone');
+      // Safety-yellow tactile warning edge strip right beside the track!
+      const [yx, yz] = toW(side * 2.9, 0);
+      box(yx, loopY + 0.72, yz, 0.36, 0.05, 36, '#f5c23b', false, st.ry);
+      // Half-height Glass Platform Screen Doors (PSDs) along track edge
+      const [psx, psz] = toW(side * 2.75, 0);
+      box(psx, loopY + 0.75, psz, 0.14, 1.25, 34, '#8cc5e3', false, st.ry);
+      for (let k = -16; k <= 16; k += 4) {
+        const [postX, postZ] = toW(side * 2.75, k);
+        box(postX, loopY + 0.75, postZ, 0.22, 1.38, 0.22, '#9aa4b5', false, st.ry, 'metal');
+      }
+      // Outer glass windbreak balustrade & steel trim
+      const [gx, gz] = toW(side * 6.2, 0);
+      box(gx, loopY + 0.72, gz, 0.16, 1.25, 36, '#78acc9', false, st.ry);
+      box(gx, loopY + 1.98, gz, 0.26, 0.14, 36, '#434b5c', false, st.ry, 'metal');
+      // Waiting benches & stainless trash bins along each platform
+      for (const kz of [-9, 9]) {
+        const [bx, bz] = toW(side * 5.2, kz);
+        box(bx, loopY + 0.72, bz, 0.75, 0.45, 2.8, '#c98652', false, st.ry, 'wood');
+        box(bx, loopY + 1.17, bz, 0.16, 0.5, 2.8, '#8a5a32', false, st.ry, 'wood');
+      }
+      // Illuminated station name board & hanging next-train LED display
+      const [sx, sz] = toW(side * 6.38, 0);
+      signs.push({ text: st.name, x: sx, y: loopY + 3.25, z: sz, ry: st.ry + (side > 0 ? Math.PI / 2 : -Math.PI / 2), w: 9.5, h: 1.35, bg: loopColor, fg: '#fff8ec', both: true });
+      const [dx2, dz2] = toW(side * 4.2, 0);
+      box(dx2, loopY + 3.55, dz2, 2.2, 0.55, 0.3, '#222630', false, st.ry, 'metal');
+      box(dx2, loopY + 3.62, dz2, 1.95, 0.28, 0.34, '#4de8ff', false, st.ry);
+    }
+
+    // 4. Grand Curved Steel-and-Glass Barrel-Vault Canopy spanning BOTH platforms & tracks!
+    for (let k = -17; k <= 17; k += 5.65) {
+      for (const side of [-1, 1]) {
+        const [kx, kz] = toW(side * 6.0, k);
+        box(kx, loopY + 0.72, kz, 0.3, 4.1, 0.3, '#3b4354', false, st.ry, 'metal');
+      }
+      // Overhead steel arch rib spanning full 12.6m width
+      const [ax, az] = toW(0, k);
+      box(ax, loopY + 4.85, az, 12.6, 0.28, 0.32, '#3b4354', false, st.ry, 'metal');
+    }
+    // Curved vaulted canopy panels (center skylight + twin tinted wings + warm ceiling LED strips!)
+    box(st.x, loopY + 5.25, st.z, 5.2, 0.24, 38, '#9cd0eb', false, st.ry);
+    for (const side of [-1, 1]) {
+      const [wx, wz] = toW(side * 4.5, 0);
+      box(wx, loopY + 4.78, wz, 4.4, 0.26, 38, loopColor, false, st.ry, 'metal');
+      const [lx, lz] = toW(side * 4.4, 0);
+      box(lx, loopY + 4.6, lz, 0.32, 0.1, 34, '#fff4cc', false, st.ry);
     }
   }
   // Minimap skytrain ring outline
@@ -1924,6 +2009,10 @@ export function buildWorld() {
     { x: 234, z: 170, icon: 'anchor', label: 'Harbor Marina', color: '#0369a1' },
     { x: 254, z: 222, icon: 'lighthouse', label: 'Sunset Cape', color: '#ea580c' },
     { x: 275, z: -15, icon: 'anchor', label: 'Palm Island', color: '#16a34a' },
+    { x: -80, z: -180, icon: 'train', label: 'Northgate Stn', color: '#2b8a6b' },
+    { x: 100, z: 100, icon: 'train', label: 'Boardwalk Stn', color: '#2b8a6b' },
+    { x: -80, z: 220, icon: 'train', label: 'Harborview Stn', color: '#2b8a6b' },
+    { x: -260, z: 20, icon: 'train', label: 'Westside Stn', color: '#2b8a6b' },
   ];
   const mapZones = [
     { x: -185, z: -10, label: 'DOWNTOWN' },

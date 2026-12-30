@@ -4283,6 +4283,12 @@ function drawMapPin(g, x, y, pin, scale = 1, showLabel = true) {
   } else if (k === 'anchor') {
     g.beginPath(); g.moveTo(0, -u * 0.8); g.lineTo(0, u * 0.8); g.moveTo(-u * 0.55, -u * 0.35); g.lineTo(u * 0.55, -u * 0.35); g.stroke();
     g.beginPath(); g.arc(0, u * 0.15, u * 0.68, 0.25, Math.PI - 0.25); g.stroke();
+  } else if (k === 'train') {
+    g.beginPath(); g.roundRect(-u * 0.68, -u * 0.88, u * 1.36, u * 1.48, u * 0.32); g.fill();
+    g.fillStyle = pin.color || '#2b8a6b';
+    g.fillRect(-u * 0.46, -u * 0.56, u * 0.92, u * 0.52);
+    g.fillStyle = '#fffaf2';
+    g.beginPath(); g.moveTo(-u * 0.5, u * 0.68); g.lineTo(-u * 0.72, u * 0.98); g.moveTo(u * 0.5, u * 0.68); g.lineTo(u * 0.72, u * 0.98); g.stroke();
   }
 
   // Crisp clay pill label underneath the 3D icon
