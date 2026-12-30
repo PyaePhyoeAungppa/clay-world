@@ -992,7 +992,7 @@ export function buildWorld() {
 
   // ---------- small perimeter walls & fences around buildings, gardens & landmarks ----------
   function addBlockFence(cx, cz, style = 'stone') {
-    const R = 13.75; // sits neatly right along the inner sidewalk edge, leaving the sidewalk & street completely clear!
+    const R = 13.0; // tucked neatly inside the sidewalk so walking pedestrians at r=13.95 never clip walls!
     const drawSeg = (x, z, w, d) => {
       if (insideBento(x, z)) return; // never put a fence across a merged Bento Box interior seam!
       const gy = terrainY(x, z) + SW_H;
@@ -1027,14 +1027,14 @@ export function buildWorld() {
     for (const sx of [-R, R]) for (const sz of [-R, R]) drawPost(cx + sx, cz + sz);
     // Low wall/fence segments on all 4 sides with generous 5.2m pedestrian entrances in the center of each side!
     for (const sz of [-R, R]) {
-      drawSeg(cx - 8.2, cz + sz, 10.6, 0.28);
-      drawSeg(cx + 8.2, cz + sz, 10.6, 0.28);
-      drawPost(cx - 2.8, cz + sz); drawPost(cx + 2.8, cz + sz);
+      drawSeg(cx - 7.8, cz + sz, 9.8, 0.28);
+      drawSeg(cx + 7.8, cz + sz, 9.8, 0.28);
+      drawPost(cx - 2.7, cz + sz); drawPost(cx + 2.7, cz + sz);
     }
     for (const sx of [-R, R]) {
-      drawSeg(cx + sx, cz - 8.2, 0.28, 10.6);
-      drawSeg(cx + sx, cz + 8.2, 0.28, 10.6);
-      drawPost(cx + sx, cz - 2.8); drawPost(cx + sx, cz + 2.8);
+      drawSeg(cx + sx, cz - 7.8, 0.28, 9.8);
+      drawSeg(cx + sx, cz + 7.8, 0.28, 9.8);
+      drawPost(cx + sx, cz - 2.7); drawPost(cx + sx, cz + 2.7);
     }
   }
 
@@ -1043,7 +1043,8 @@ export function buildWorld() {
     const kind = special[cx + ',' + cz] || 'city';
     if (kind === 'park') continue;
     const bgy = terrainY(cx, cz);
-    paths.push({ cx, cz, r: 13.6 });
+    // Keep pedestrian loops strictly on the open outer sidewalk (r=13.95, outside the R=13.0 fence!) and never inside merged Bento Box blocks!
+    if (!insideBento(cx, cz)) paths.push({ cx, cz, r: 13.95 });
     for (const s of [-1, 1]) {
       if (!insideBento(cx + s * 14.3, cz + 7)) lamp(cx + s * 14.3, cz + 7, s);
       if (rnd() < 0.5 && !insideBento(cx + s * 13.9, cz - 9)) palm(cx + s * 13.9, cz - 9 + rnd() * 3);
@@ -1088,23 +1089,23 @@ export function buildWorld() {
       const tall = cx < -90 ? 8 : 0;
       const layout = Math.floor(rnd() * 3);
       if (layout === 0) {
-        // Dense full-curb L-courtyard block (4 wide buildings filling cx±13.5, cz±13.5!)
-        const spots = [[-7, -7.8, 12.5, 11, [0, -1]], [6.8, -7.8, 12.5, 11, [0, -1]], [-7.5, 7.2, 11.5, 12, [0, 1]], [6.8, 7.2, 12.5, 12, [0, 1]]];
+        // Dense L-courtyard block cleanly inside the R=13.0 perimeter fence
+        const spots = [[-6.5, -7.2, 11.4, 10.2, [0, -1]], [6.3, -7.2, 11.4, 10.2, [0, -1]], [-6.8, 6.8, 10.8, 10.8, [0, 1]], [6.3, 6.8, 11.4, 10.8, [0, 1]]];
         for (const [ox, oz, bw, bd, fc] of spots) {
           building(cx + ox, cz + oz, bw, bd, 6 + Math.floor(rnd() * 3) * 3 + Math.floor(rnd() * tall / 3) * 3, fc);
           map.push({ x: cx + ox - bw / 2, z: cz + oz - bd / 2, w: bw, d: bd, c: '#cdb9ad' });
         }
         tree(cx, cz); flowers(cx + 3.2, cz, 2.5, 2);
       } else {
-        // Dense full-footprint streetfront rows (tight 27m x 27m urban block, zero empty concrete voids!)
+        // Dense streetfront rows cleanly inside the R=13.0 perimeter fence (leaving clear outer sidewalk!)
         for (const s of [-1, 1]) {
-          let x = cx - 13.5;
-          while (x < cx + 12.5) {
-            let w = 7.5 + Math.floor(rnd() * 3) * 2;
-            if (cx + 13.5 - (x + w) < 6) w = cx + 13.5 - x;
-            const bx = x + w / 2, bz = cz + s * 7.6;
-            building(bx, bz, w, 11.4, 6 + Math.floor(rnd() * 3) * 3 + Math.floor(rnd() * tall / 3) * 3, [0, s]);
-            map.push({ x: bx - w / 2, z: bz - 5.7, w, d: 11.4, c: '#cdb9ad' });
+          let x = cx - 12.4;
+          while (x < cx + 11.5) {
+            let w = 7 + Math.floor(rnd() * 3) * 2;
+            if (cx + 12.4 - (x + w) < 5.5) w = cx + 12.4 - x;
+            const bx = x + w / 2, bz = cz + s * 7.1;
+            building(bx, bz, w, 10.2, 6 + Math.floor(rnd() * 3) * 3 + Math.floor(rnd() * tall / 3) * 3, [0, s]);
+            map.push({ x: bx - w / 2, z: bz - 5.1, w, d: 10.2, c: '#cdb9ad' });
             x += w;
           }
         }
