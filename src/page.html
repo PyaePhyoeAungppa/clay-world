@@ -40,11 +40,13 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .boardbtn{right:calc(30px + clamp(72px,18vmin,120px));bottom:calc(34px + clamp(72px,18vmin,120px));width:58px}
 .carbtn{right:calc(30px + clamp(72px,18vmin,120px));bottom:18px;width:64px;background:rgba(232,80,95,.82);font-size:12px}
 .clock{position:absolute;right:72px;top:14px;height:48px;border-radius:24px;background:var(--glass);padding:0 14px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-size:14px}
-.wanted{position:absolute;right:14px;top:144px;display:flex;gap:4px;font-size:24px;text-shadow:0 2px 0 var(--ink);pointer-events:none!important}
-.wanted i{font-style:normal;opacity:.28}
-.wanted i.on{opacity:1;color:var(--sun)}
-.wanted.flash i.on{animation:wflash .5s infinite alternate}
-@keyframes wflash{from{color:#ff3b4a}to{color:#3b8bff}}
+.wanted{position:absolute;right:14px;top:144px;display:flex;gap:5px;pointer-events:none!important;perspective:320px}
+.wstar{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;opacity:.38;transform:scale(.85);transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+.wstar svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.32))}
+.wstar.on{opacity:1;animation:starPop .42s cubic-bezier(.34,1.56,.64,1) both, starSpin3d 2.4s ease-in-out calc(var(--i) * .18s) infinite, starSiren .85s ease-in-out calc(var(--i) * .14s) infinite alternate}
+@keyframes starPop{0%{transform:scale(0) rotateY(-180deg)}70%{transform:scale(1.24) rotateY(18deg)}100%{transform:scale(1) rotateY(0)}}
+@keyframes starSpin3d{0%,100%{transform:perspective(260px) rotateY(-20deg) translateY(0) scale(1)}50%{transform:perspective(260px) rotateY(20deg) translateY(-3px) scale(1.08)}}
+@keyframes starSiren{0%{filter:drop-shadow(0 0 8px rgba(255,59,74,.9)) drop-shadow(0 3px 2px rgba(0,0,0,.35))}100%{filter:drop-shadow(0 0 8px rgba(59,139,255,.95)) drop-shadow(0 3px 2px rgba(0,0,0,.35))}}
 .prompt{position:absolute;left:50%;bottom:24px;translate:-50% 0;background:rgba(30,28,42,.85);border:2px solid var(--sun);color:#fff;border-radius:24px;padding:8px 18px;font-size:14px;white-space:nowrap;box-shadow:0 4px 12px #0004}
 .speedo{position:absolute;left:50%;bottom:20px;translate:-50% 0;background:var(--glass);border-radius:16px;padding:6px 16px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none!important}
 .speedo b{font:26px 'Lilita One',sans-serif;color:var(--sun);margin-right:4px}

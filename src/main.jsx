@@ -4396,6 +4396,32 @@ function Joystick() {
     </div>
   );
 }
+// 3D clay-sculpted Police Wanted Star SVG (metallic bevel + specular highlight + extruded rim)
+const WantedStar = ({ on, idx }) => (
+  <span className={'wstar' + (on ? ' on' : '')} style={{ '--i': idx }}>
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <defs>
+        <linearGradient id={`ws-g-${idx}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fff7b8" />
+          <stop offset="45%" stopColor="#ffc928" />
+          <stop offset="100%" stopColor="#d97a16" />
+        </linearGradient>
+      </defs>
+      {/* Extruded 3D clay shadow base */}
+      <path d="M18 4.2l4.1 8.3 9.1 1.3-6.6 6.4 1.6 9.1L18 25l-8.2 4.3 1.6-9.1-6.6-6.4 9.1-1.3z"
+        transform="translate(0,2.4)" fill="#2d2a3a" stroke="#2d2a3a" strokeWidth="2.4" strokeLinejoin="round" />
+      {/* Glossy 3D star body */}
+      <path className="wstar-fill" d="M18 3.2l4.1 8.3 9.1 1.3-6.6 6.4 1.6 9.1L18 24l-8.2 4.3 1.6-9.1-6.6-6.4 9.1-1.3z"
+        fill={on ? `url(#ws-g-${idx})` : 'rgba(255,246,234,0.28)'} stroke="#2d2a3a" strokeWidth="2.4" strokeLinejoin="round" />
+      {/* Inner 3D bevel highlight */}
+      {on && (
+        <path d="M18 7.6l2.4 5 5.4.8-3.9 3.8.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.9-3.8 5.4-.8z"
+          fill="rgba(255,255,255,0.34)" />
+      )}
+    </svg>
+  </span>
+);
+
 const SkaterIcon = ({ tilt }) => (
   <svg viewBox="0 0 48 48" aria-hidden="true">
     <circle cx="25" cy="8" r="5" fill="#fff" />
@@ -4649,8 +4675,8 @@ function Hud({ hud }) {
                 </div>
               </div>
               {game.wanted > 0 && (
-                <div className={'wanted' + (game.wanted > 0 ? ' flash' : '')} aria-label={`Wanted level ${game.wanted} stars`}>
-                  {[1, 2, 3, 4, 5].map((s) => <i key={s} className={s <= game.wanted ? 'on' : ''}>★</i>)}
+                <div className="wanted flash" aria-label={`Wanted level ${game.wanted} stars`}>
+                  {[1, 2, 3, 4, 5].map((s) => <WantedStar key={s} idx={s} on={s <= game.wanted} />)}
                 </div>
               )}
               <div className="score">{Math.round(save.total).toLocaleString()} pts</div>
