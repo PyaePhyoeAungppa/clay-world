@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="55%" stop-color="#1f2937"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+    <linearGradient id="oil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="40%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <!-- Golden oil splash wave -->
+  <path d="M0,520 Q280,410 560,520 T1280,460 L1280,720 L0,720 Z" fill="url(#oil)" opacity="0.28"/>
+  <path d="M620,640 Q820,460 1020,560 T1280,500 L1280,720 L620,720 Z" fill="url(#oil)" opacity="0.45"/>
+  <!-- Engine gear graphic -->
+  <g transform="translate(830,395)" fill="none" stroke="#94a3b8" stroke-width="22" opacity="0.32">
+    <circle r="130"/>
+    <circle r="60" stroke-width="16"/>
+  </g>
+  <!-- Pouring golden oil stream -->
+  <path d="M895,125 C845,250 845,420 825,585 C815,640 875,645 882,585 C896,435 905,270 935,125 Z" fill="url(#oil)"/>
+  <!-- Motor oil bottle -->
+  <g transform="translate(960,120)">
+    <rect x="65" y="0" width="60" height="36" rx="8" fill="#ef4444"/>
+    <path d="M55,36 L135,36 L215,120 L215,460 Q215,485 190,485 L25,485 Q0,485 0,460 L0,160 L55,80 Z" fill="url(#bottle)" stroke="#f59e0b" stroke-width="6"/>
+    <rect x="28" y="185" width="160" height="220" rx="14" fill="#0f172a" stroke="#fbbf24" stroke-width="4"/>
+    <text x="108" y="255" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="34" fill="#fbbf24">VORTEX</text>
+    <text x="108" y="315" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="42" fill="#ffffff">5W-30</text>
+    <rect x="44" y="340" width="128" height="34" rx="6" fill="#ef4444"/>
+    <text x="108" y="364" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="16" fill="#fff">FULL SYNTHETIC</text>
+  </g>
+  <!-- Bold commercial copy -->
+  <rect x="68" y="74" width="290" height="42" rx="6" fill="#f59e0b"/>
+  <text x="213" y="102" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="20" fill="#111827" letter-spacing="2">FULL SYNTHETIC FORMULA</text>
+  <text x="64" y="232" font-family="Arial Black, Impact, sans-serif" font-size="112" fill="#ffffff" letter-spacing="3">VORTEX</text>
+  <text x="68" y="330" font-family="Arial Black, sans-serif" font-size="78" fill="#fbbf24" letter-spacing="4">5W-30 OIL</text>
+  <text x="68" y="405" font-family="Arial, sans-serif" font-weight="800" font-size="32" fill="#e2e8f0" letter-spacing="2">ULTIMATE ENGINE PROTECTION</text>
+  <text x="68" y="655" font-family="Arial, sans-serif" font-weight="700" font-size="24" fill="#fde68a" letter-spacing="3">CLEANER PISTONS  ·  LESS FRICTION  ·  MORE POWER</text>
+</svg>

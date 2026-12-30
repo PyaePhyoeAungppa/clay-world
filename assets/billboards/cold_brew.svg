@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="55%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="drink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#92400e"/>
+      <stop offset="50%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#1c0a00"/>
+    </linearGradient>
+    <linearGradient id="foam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <circle cx="965" cy="370" r="270" fill="#38bdf8" opacity="0.22"/>
+  <circle cx="965" cy="370" r="195" fill="#bae6fd" opacity="0.18"/>
+  <!-- Iced Coffee / Cold Brew Glass -->
+  <g transform="translate(835,115)">
+    <polygon points="30,65 230,65 202,495 58,495" fill="url(#drink)" stroke="#e0f2fe" stroke-width="10"/>
+    <ellipse cx="130" cy="65" rx="100" ry="20" fill="url(#foam)"/>
+    <!-- Ice cubes -->
+    <rect x="65" y="105" width="58" height="58" rx="10" fill="#e0f2fe" opacity="0.6" transform="rotate(-12 94 134)"/>
+    <rect x="135" y="125" width="56" height="56" rx="10" fill="#bae6fd" opacity="0.55" transform="rotate(16 163 153)"/>
+    <rect x="92" y="195" width="58" height="58" rx="10" fill="#e0f2fe" opacity="0.45" transform="rotate(8 121 224)"/>
+    <!-- Straw -->
+    <rect x="155" y="-25" width="18" height="220" rx="6" fill="#f97316" transform="rotate(14 164 85)"/>
+    <!-- Condensation drops -->
+    <g fill="#e0f2fe" opacity="0.85">
+      <circle cx="80" cy="320" r="6"/><circle cx="170" cy="295" r="8"/><circle cx="125" cy="375" r="5"/>
+      <circle cx="155" cy="420" r="7"/><circle cx="95" cy="435" r="6"/>
+    </g>
+  </g>
+  <!-- Copy -->
+  <rect x="68" y="80" width="230" height="40" rx="20" fill="#38bdf8"/>
+  <text x="183" y="107" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="19" fill="#082f49" letter-spacing="2">100% ARABICA</text>
+  <text x="64" y="242" font-family="Arial Black, Impact, sans-serif" font-size="114" fill="#ffffff" letter-spacing="4">SOLARIS</text>
+  <text x="68" y="336" font-family="Arial Black, sans-serif" font-size="76" fill="#fde047" letter-spacing="4">COLD BREW</text>
+  <text x="68" y="412" font-family="Arial, sans-serif" font-weight="800" font-size="34" fill="#e0f2fe" letter-spacing="3">ICE COLD REFRESHMENT</text>
+  <text x="68" y="648" font-family="Arial, sans-serif" font-weight="700" font-size="26" fill="#bae6fd" letter-spacing="3">SMOOTH ROAST  ·  ZERO SUGAR  ·  GRAB ONE NOW</text>
+</svg>

@@ -1,0 +1,108 @@
+<title>Clay Skate: Vice City</title>
+<meta name="claude:search" content="A playable 3D open-world skateboarding game. Ride a clay-style coastal city with a skate park, beach and lighthouse, land flips and grinds, finish missions and unlock boards and clothes. Keyboard and touch controls.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* full-screen game; single daylight look */
+:root{--ink:#2d2a3a;--paper:#fff6ea;--coral:#e8505f;--sun:#ffc928;--glass:rgba(45,42,58,.52);color-scheme:light}
+html,body{height:100%}
+body{background:#9cc4f0;color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;height:100%;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.loading{display:grid;place-items:center;height:100%;padding:24px;text-align:center;font-weight:800}
+.hud{position:absolute;inset:0;pointer-events:none;color:#fff;font-weight:800}
+.hud>*{pointer-events:auto}
+.hud button{touch-action:none;color:#fff}
+.map{position:absolute;left:14px;top:14px;width:clamp(96px,22vmin,170px);aspect-ratio:1;padding:0;background:none}
+.map canvas{width:100%;height:100%;border-radius:50%;border:4px solid var(--ink);display:block;box-sizing:border-box}
+.map span{position:absolute;top:-8px;left:50%;translate:-50% 0;background:var(--ink);width:22px;height:22px;border-radius:50%;font-size:13px;line-height:22px}
+.pause{position:absolute;right:14px;top:14px;width:48px;height:48px;border-radius:50%;background:var(--glass);display:flex;gap:6px;align-items:center;justify-content:center}
+.pause i{width:6px;height:20px;background:#fff;border-radius:2px}
+.mission{position:absolute;right:14px;top:72px;max-width:min(260px,58vw);display:flex;gap:10px;background:var(--glass);border-radius:10px;padding:10px 14px}
+.mission em{flex:none;width:22px;height:22px;border-radius:50%;background:var(--sun);font-style:normal;text-align:center;line-height:22px}
+.mission strong,.mission span{display:block}
+.mission span{font-weight:600;font-size:13px}
+.score{position:absolute;left:50%;top:14px;translate:-50% 0;background:var(--glass);border-radius:20px;padding:4px 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.combo{position:absolute;left:50%;top:22%;translate:-50% 0;text-align:center;text-shadow:0 2px 0 var(--ink);width:90%;pointer-events:none!important}
+.combo b{display:block;font:34px 'Lilita One',sans-serif;color:var(--sun)}
+.toast{position:absolute;left:50%;top:34%;translate:-50% 0;background:var(--paper);color:var(--ink);border-radius:20px;padding:7px 18px;white-space:nowrap;pointer-events:none!important}
+.stick{position:absolute;left:18px;bottom:18px;width:clamp(128px,32vmin,210px);aspect-ratio:1;border-radius:50%;background:var(--glass);border:2px solid rgba(255,255,255,.35);touch-action:none}
+.stick b{position:absolute;inset:29%;border-radius:50%;background:rgba(255,255,255,.75)}
+.stick i{position:absolute;border:8px solid transparent}
+.stick .up{left:calc(50% - 8px);top:2%;border-bottom-color:#fff}
+.stick .dn{left:calc(50% - 8px);bottom:2%;border-top-color:#fff}
+.stick .lf{top:calc(50% - 8px);left:2%;border-right-color:#fff}
+.stick .rt{top:calc(50% - 8px);right:2%;border-left-color:#fff}
+.round{position:absolute;width:clamp(72px,18vmin,120px);aspect-ratio:1;border-radius:50%;background:var(--glass);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;padding:0}
+.round svg{width:52%}
+.ollie{right:16px;bottom:calc(22px + clamp(72px,18vmin,120px))}
+.trick{right:calc(16px + clamp(30px,8vmin,56px));bottom:14px}
+.boardbtn{right:calc(30px + clamp(72px,18vmin,120px));bottom:calc(34px + clamp(72px,18vmin,120px));width:58px}
+.carbtn{right:calc(30px + clamp(72px,18vmin,120px));bottom:18px;width:64px;background:rgba(232,80,95,.82);font-size:12px}
+.clock{position:absolute;right:72px;top:14px;height:48px;border-radius:24px;background:var(--glass);padding:0 14px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-size:14px}
+.wanted{position:absolute;right:14px;top:144px;display:flex;gap:4px;font-size:24px;text-shadow:0 2px 0 var(--ink);pointer-events:none!important}
+.wanted i{font-style:normal;opacity:.28}
+.wanted i.on{opacity:1;color:var(--sun)}
+.wanted.flash i.on{animation:wflash .5s infinite alternate}
+@keyframes wflash{from{color:#ff3b4a}to{color:#3b8bff}}
+.prompt{position:absolute;left:50%;bottom:24px;translate:-50% 0;background:rgba(30,28,42,.85);border:2px solid var(--sun);color:#fff;border-radius:24px;padding:8px 18px;font-size:14px;white-space:nowrap;box-shadow:0 4px 12px #0004}
+.speedo{position:absolute;left:50%;bottom:20px;translate:-50% 0;background:var(--glass);border-radius:16px;padding:6px 16px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none!important}
+.speedo b{font:26px 'Lilita One',sans-serif;color:var(--sun);margin-right:4px}
+.speedo small{font-size:11px;opacity:.85;display:block;margin-top:-2px}
+.crosshair{position:absolute;left:50%;top:46%;translate:-50% -50%;width:22px;height:22px;border:2.5px solid rgba(255,255,255,.85);border-radius:50%;pointer-events:none!important;box-shadow:0 0 6px #0006;transition:transform .1s,border-color .1s}
+.crosshair::after{content:'';position:absolute;left:50%;top:50%;translate:-50% -50%;width:5px;height:5px;border-radius:50%;background:#fff}
+.crosshair.lock{border-color:#ff4757;transform:scale(1.3);box-shadow:0 0 12px rgba(255,71,87,.75)}
+.crosshair.lock::after{background:#ff4757}
+.carbadge{position:absolute;right:24px;bottom:24px;font:32px 'Lilita One',sans-serif;color:#ff94c2;text-shadow:0 3px 0 #2d2a3a,0 0 14px rgba(255,148,194,.45);pointer-events:none!important;text-align:right}
+.ctrlbox{margin-top:10px;padding:12px 14px;background:#fff;border:2px solid #e8dccd;border-radius:12px}
+.ctrlbox dl{margin:0;color:var(--ink)}
+.veil{position:absolute;inset:0;display:flex;overflow:auto;background:rgba(45,42,58,.45);padding:16px}
+.sheet{margin:auto;background:var(--paper);border-radius:18px;padding:20px;width:min(520px,100%);box-sizing:border-box;touch-action:pan-y}
+.veil{touch-action:pan-y}
+.start{flex-direction:column;align-items:flex-start;justify-content:safe center;background:linear-gradient(90deg,rgba(45,42,58,.85),rgba(45,42,58,.55) 55%,rgba(45,42,58,.1));color:#fff;padding-left:max(24px,6vw)}
+h1{font:clamp(56px,14vmin,120px)/.88 'Lilita One',sans-serif;margin:0;color:var(--paper);text-shadow:0 6px 0 var(--coral)}
+h2{font:32px 'Lilita One',sans-serif;margin:0 0 6px}
+h3{margin:12px 0 4px;font-size:14px;width:100%}
+.start p{font-weight:800;margin:14px 0}
+.start .small{font-size:12px;font-weight:600}
+dl{display:grid;grid-template-columns:auto auto;gap:3px 18px;margin:16px 0 0;font-size:13px}
+dt{font-weight:600;opacity:.85}dd{margin:0;font-weight:800}
+.primary{background:var(--coral);color:#fff;font:24px 'Lilita One',sans-serif;border-radius:30px;padding:10px 44px;box-shadow:0 4px 0 #a82f46}
+.sheet .primary{display:block;margin:16px auto 0}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row button{display:flex;align-items:center;gap:6px;background:#fff;border-radius:20px;padding:5px 11px 5px 6px;border:2px solid #e8dccd;font-size:13px}
+.row button span{width:18px;height:18px;border-radius:50%;border:1px solid #0003}
+.row button[aria-pressed=true]{border-color:var(--coral)}
+.row button:disabled{opacity:.55;cursor:default}
+.link{background:none;text-decoration:underline;padding:10px 0 0}
+.mappicker{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;width:min(490px,100%);margin:0 0 14px}
+.sheet .mappicker{width:100%;margin:8px 0 6px}
+.mapcard{text-align:left;padding:12px 14px;border-radius:14px;background:rgba(255,246,234,.92);color:var(--ink);border:3px solid transparent;box-shadow:0 4px 12px #0003;transition:transform .12s,border-color .12s}
+.sheet .mapcard{background:#fff;border-color:#e8dccd;box-shadow:none}
+.mapcard:hover{transform:translateY(-2px)}
+.mapcard.on{border-color:var(--sun);background:#fff9ee}
+.sheet .mapcard.on{border-color:var(--coral);background:#fff4f0}
+.mapcard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.mapcard-head strong{font:19px 'Lilita One',sans-serif;letter-spacing:.3px}
+.mapcard-head em{font-style:normal;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:#efe2d0;color:#5a4332;white-space:nowrap}
+.mapcard.on .mapcard-head em{background:var(--coral);color:#fff}
+.mapcard span{display:block;font-size:12px;font-weight:600;opacity:.82;line-height:1.35}
+.dialog{position:absolute;left:50%;bottom:22px;translate:-50% 0;width:min(540px,92vw);background:rgba(255,246,234,.97);color:var(--ink);border:3px solid #6e4528;border-radius:18px;padding:16px 18px;box-shadow:0 10px 28px #0005;box-sizing:border-box}
+.dialog-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.dialog-head strong{font:24px 'Lilita One',sans-serif;color:#5a3924}
+.dialog-head em{font-style:normal;font-size:12px;font-weight:800;background:#e6d5bc;color:#5a3924;padding:2px 10px;border-radius:12px}
+.dialog-text{margin:0 0 12px;font-size:15px;font-weight:700;line-height:1.45;color:#2d2a3a}
+.dialog-opts{display:flex;flex-wrap:wrap;gap:8px}
+.dialog-btn{background:#fff;color:#2d2a3a;border:2px solid #d7c0a1;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:800}
+.dialog-btn:hover{border-color:#6e4528;background:#fff4e2}
+.dialog-btn.close{background:#6e4528;border-color:#6e4528;color:#fff;margin-left:auto}
+.fullmap{display:block;width:auto;max-width:100%;max-height:60vh;margin:0 auto;border-radius:10px}
+.wbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;z-index:8}
+.wbtn{background:rgba(28,31,42,.86);color:#e6ebf2;border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:7px 12px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;backdrop-filter:blur(6px);transition:transform .1s,background .12s,border-color .12s}
+.wbtn b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.16);font-size:12px}
+.wbtn.on{background:#e8505f;color:#fff;border-color:#ffe066;transform:translateY(-2px);box-shadow:0 6px 18px rgba(232,80,95,.45)}
+.wbtn.on b{background:rgba(0,0,0,.28);color:#ffe066}
+@media (max-height:520px){dl{display:none}h1{font-size:56px}.mission span{font-size:11px}.score{font-size:12px}}
+@media (max-width:600px){.score{top:auto;bottom:calc(30px + clamp(128px,32vmin,210px));left:18px;translate:none}}
+</style>
+<div id="app"></div>

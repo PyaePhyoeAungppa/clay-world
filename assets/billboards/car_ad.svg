@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="48%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="carBody" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="50%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <circle cx="1010" cy="240" r="190" fill="url(#sun)" opacity="0.45"/>
+  <!-- Speed lines -->
+  <g stroke="#f97316" stroke-width="4" opacity="0.35">
+    <line x1="0" y1="420" x2="460" y2="420"/><line x1="40" y1="455" x2="540" y2="455"/>
+    <line x1="0" y1="490" x2="380" y2="490"/><line x1="120" y1="390" x2="510" y2="390"/>
+  </g>
+  <!-- Highway asphalt -->
+  <polygon points="0,475 1280,440 1280,720 0,720" fill="url(#road)"/>
+  <polygon points="0,565 1280,535 1280,552 0,588" fill="#facc15" opacity="0.85"/>
+  <!-- Car shadow -->
+  <ellipse cx="775" cy="545" rx="360" ry="34" fill="#020617" opacity="0.72"/>
+  <!-- Sleek sports coupe silhouette -->
+  <path d="M430,490 L460,435 L585,418 L705,355 L920,358 L1045,425 L1120,445 L1135,495 L1095,525 L455,525 Z" fill="url(#carBody)"/>
+  <path d="M598,422 L712,368 L900,370 L995,422 Z" fill="url(#glass)"/>
+  <path d="M452,466 L1125,468" stroke="#fca5a5" stroke-width="5" opacity="0.7"/>
+  <!-- Headlight glow -->
+  <polygon points="1075,454 1280,418 1280,520 1075,478" fill="#fef08a" opacity="0.28"/>
+  <ellipse cx="1088" cy="462" rx="28" ry="10" fill="#fef9c3"/>
+  <!-- Alloy wheels -->
+  <g>
+    <circle cx="575" cy="518" r="64" fill="#0f172a" stroke="#475569" stroke-width="10"/>
+    <circle cx="575" cy="518" r="38" fill="#cbd5e1"/>
+    <circle cx="575" cy="518" r="14" fill="#ef4444"/>
+    <circle cx="980" cy="518" r="64" fill="#0f172a" stroke="#475569" stroke-width="10"/>
+    <circle cx="980" cy="518" r="38" fill="#cbd5e1"/>
+    <circle cx="980" cy="518" r="14" fill="#ef4444"/>
+  </g>
+  <!-- Typography -->
+  <rect x="64" y="64" width="165" height="38" rx="6" fill="#ef4444"/>
+  <text x="146" y="90" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="20" fill="#fff" letter-spacing="3">ALL-NEW 2027</text>
+  <text x="64" y="210" font-family="Arial Black, Impact, sans-serif" font-size="118" fill="#ffffff" letter-spacing="4">APEX GT</text>
+  <text x="68" y="266" font-family="Arial, sans-serif" font-weight="800" font-size="34" fill="#fbbf24" letter-spacing="8">TWIN-TURBO PERFORMANCE</text>
+  <text x="68" y="662" font-family="Arial, sans-serif" font-weight="700" font-size="26" fill="#cbd5e1" letter-spacing="3">0–100 KM/H IN 2.9s  ·  TEST DRIVE TODAY</text>
+</svg>
