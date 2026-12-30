@@ -4282,6 +4282,72 @@ const SkaterIcon = ({ tilt }) => (
   </svg>
 );
 
+// Custom tactile 3D clay-style SVG game icons (zero emojis!)
+const GameIcon = ({ kind }) => {
+  const s = { stroke: '#2d2a3a', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' };
+  return (
+    <svg className="gicon" viewBox="0 0 32 32" aria-hidden="true">
+      {kind === 'bag' && (
+        <>
+          <path d="M11 9V7a5 5 0 0 1 10 0v2" fill="none" {...s} strokeWidth="2.8" />
+          <rect x="6" y="9" width="20" height="19" rx="6" fill="#e8505f" {...s} />
+          <path d="M9 12h14" stroke="#ff8d98" strokeWidth="2" strokeLinecap="round" />
+          <rect x="10" y="17" width="12" height="7" rx="3" fill="#ffc928" {...s} />
+          <circle cx="16" cy="20.5" r="1.4" fill="#2d2a3a" />
+        </>
+      )}
+      {kind === 'skate' && (
+        <>
+          <rect x="3" y="12" width="26" height="6.5" rx="3.2" transform="rotate(-12 16 15)" fill="#e8505f" {...s} />
+          <path d="M8 14.5l15-3.2" stroke="#ffc928" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="10.5" cy="22" r="3" fill="#fff3d1" {...s} />
+          <circle cx="22.5" cy="19.5" r="3" fill="#fff3d1" {...s} />
+        </>
+      )}
+      {kind === 'jetpack' && (
+        <>
+          <rect x="6" y="7" width="7.5" height="15" rx="3.8" fill="#c7d0dc" {...s} />
+          <rect x="18.5" y="7" width="7.5" height="15" rx="3.8" fill="#c7d0dc" {...s} />
+          <path d="M6.5 11.5h6.5M19 11.5h6.5" stroke="#e8505f" strokeWidth="3.2" strokeLinecap="round" />
+          <rect x="13" y="11" width="6" height="7" rx="2" fill="#4de8ff" {...s} />
+          <path d="M9.8 22l-2 6 2-1.8 2 1.8zM22.2 22l-2 6 2-1.8 2 1.8z" fill="#ff9f2e" stroke="#e8505f" strokeWidth="1.4" strokeLinejoin="round" />
+        </>
+      )}
+      {kind === 'fists' && (
+        <>
+          <rect x="6" y="10" width="20" height="15" rx="6" fill="#f2b992" {...s} />
+          <path d="M11 10v7M16 10v7M21 10v7" {...s} />
+          <path d="M8 19c2 1.5 6 1.5 10 0" fill="none" stroke="#d99268" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+      {kind === 'pistol' && (
+        <>
+          <path d="M5 10h20a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H15l-2.5 8.5a2 2 0 0 1-2 1.5H7.2a1.8 1.8 0 0 1-1.7-2.3L7.5 18H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z" fill="#5e677a" {...s} />
+          <path d="M8 13h14" stroke="#9aa6bd" strokeWidth="2" strokeLinecap="round" />
+          <path d="M10.5 18.5l-2 7" stroke="#b97a4a" strokeWidth="3.2" strokeLinecap="round" />
+        </>
+      )}
+      {kind === 'smg' && (
+        <>
+          <rect x="4" y="10" width="21" height="7.5" rx="2.5" fill="#495163" {...s} />
+          <path d="M25 13h4" stroke="#2d2a3a" strokeWidth="3" strokeLinecap="round" />
+          <path d="M16 17.5l2.5 9.5h-4l-2-9.5z" fill="#323745" {...s} />
+          <path d="M8 17.5l-1.5 7.5h3.8l1.2-7.5z" fill="#b97a4a" {...s} />
+          <path d="M8 12.8h12" stroke="#8c97ad" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )}
+      {kind === 'rpg' && (
+        <>
+          <rect x="3" y="13" width="20" height="6.5" rx="2.5" fill="#5d7852" {...s} />
+          <path d="M22 12l7 4.2-7 4.2z" fill="#e8505f" {...s} />
+          <path d="M4 12.5v7.5" stroke="#ffc928" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M11 19.5l-1.5 6M17 19.5l1 5" stroke="#2d2a3a" strokeWidth="2.6" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+};
+
 function start() {
   initAudio();
   document.activeElement?.blur();
@@ -4517,21 +4583,22 @@ function Hud({ hud }) {
               {!inCar && (
                 <>
                   <button className={'wpill' + (game.weapon > 0 || game.jetpack ? ' armed' : '')} title="Inventory: Gear & Weapons (1-4, E, G)" onClick={() => { game.wepOpen = !game.wepOpen; game.wepBarT = 0; emit(); }}>
-                    <b>🎒</b>{game.jetpack ? 'Jetpack' : game.weapon > 0 ? WEAPONS[game.weapon].name : (game.onBoard ? 'Skate' : 'Inventory')}
+                    <GameIcon kind={game.jetpack ? 'jetpack' : game.weapon > 0 ? WEAPONS[game.weapon].id : (game.onBoard ? 'skate' : 'bag')} />
+                    <span>{game.jetpack ? 'Jetpack' : game.weapon > 0 ? WEAPONS[game.weapon].name : (game.onBoard ? 'Skate' : 'Pack')}</span>
                   </button>
                   {(game.wepOpen || game.wepBarT > 0) && (
                     <div className="wbar" role="toolbar" aria-label="Inventory">
                       <div className="wsec">GEAR</div>
                       <button className={'wbtn' + (game.onBoard && !game.jetpack ? ' on' : '')} onClick={() => { if (game.jetpack) press.jetpack = true; press.board = true; game.wepOpen = false; emit(); }}>
-                        <b>E</b>🛹 Skateboard
+                        <GameIcon kind="skate" /><span>Skateboard</span><b>E</b>
                       </button>
                       <button className={'wbtn' + (game.jetpack ? ' on' : '')} onClick={() => { press.jetpack = true; game.wepOpen = false; emit(); }}>
-                        <b>G</b>🚀 Jetpack
+                        <GameIcon kind="jetpack" /><span>Jetpack</span><b>G</b>
                       </button>
                       <div className="wsec">WEAPONS</div>
                       {WEAPONS.map((w, idx) => (
                         <button key={w.id} className={'wbtn' + (!game.jetpack && game.weapon === idx ? ' on' : '')} onClick={() => { if (game.jetpack) press.jetpack = true; game.weapon = idx; game.wepOpen = false; game.wepBarT = 1.4; emit(); }}>
-                          <b>{idx + 1}</b>{w.name}
+                          <GameIcon kind={w.id} /><span>{w.name}</span><b>{idx + 1}</b>
                         </button>
                       ))}
                     </div>
